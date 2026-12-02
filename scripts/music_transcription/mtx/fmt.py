@@ -11,15 +11,22 @@ import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-FORMAT_VERSION = "cqtpk-v1"
+FORMAT_VERSION = "cqtpk-v2"
 FPS = 25  # frames per second: hop of 40 ms
 MIDI_MIN, MIDI_MAX = 21, 108  # A0..C8, the piano range
 LEVEL_MIN, LEVEL_MAX = 1, 9
+# A peak is its pitch then one letter: its level (a = LEVEL_MIN), uppercase at an onset cue. The tokenizer splits
+# digits and spaces into tokens of their own, so a letter for level and cue and no separator cost 3 tokens a peak.
+LEVEL_LETTERS = "abcdefghi"
 EMPTY_ANSWER = "none"
+_FRAME_LINE = re.compile(r"^(\d+)\|((?:\d+[a-iA-I])+)$")
+_PEAK = re.compile(r"(\d+)([a-iA-I])")
+_NOTE_LINE = re.compile(r"^\s*(\d+)\s+(\d+)\s+(\d+)\s*$")
+_THINK_END = "</think>"
 
 PROMPT_TEMPLATE = """Transcribe the music below into notes.
 
-The input is a constant-Q spectrogram reduced to its strongest peaks: {fps} frames per second ({frame_ms} ms per frame), {n_frames} frames in total, numbered from 0. Each line is `frame| pitch:level ...`, where pitch is a MIDI number ({midi_min}-{midi_max}), level is loudness from {level_min} (quiet) to {level_max} (loudest in the clip), and `+` marks a sudden rise in energy at that pitch. Frames with no peaks are left out. Peaks include overtones, reverb, effects and noise, not only the notes that were played.
+The input is a constant-Q spectrogram reduced to its strongest peaks: {fps} frames per second ({frame_ms} ms per frame), {n_frames} frames in total, numbered from 0. Each line is a frame number, `|`, then that frame's peaks written back to back. A peak is a MIDI pitch ({midi_min}-{midi_max}) followed by one letter for its loudness, from `a` (quiet) to `i` (loudest in the clip); an uppercase letter marks a sudden rise in energy at that pitch. For example, `12|48I60e64F` is frame 12 with pitch 48 at loudness i rising, 60 at e, and 64 at f rising. Frames with no peaks are left out. Peaks include overtones, reverb, effects and noise, not only the notes that were played.
 
 Answer with one note per line as `onset pitch offset`: the frame where the note starts, its MIDI pitch, and the frame where it ends (offset > onset, at most {n_frames}). Sort by onset, then pitch. Leave out notes that started before frame 0. Write nothing else. If no note starts in the clip, answer `{empty}`.
 
@@ -50,6 +57,21 @@ class ParsedNotes:
     ok: bool  # the answer is usable: at least one note, or exactly the empty answer
 
 
+def _level_letter(p: Peak) -> str:
+    letter = LEVEL_LETTERS[p.level - LEVEL_MIN]
+    return letter.upper() if p.onset else letter
+
+
+def _validate_peak(p: Peak) -> None:
+    if not (MIDI_MIN <= p.pitch <= MIDI_MAX and LEVEL_MIN <= p.level <= LEVEL_MAX):
+        raise ValueError(f"peak out of range: {p}")
+
+
+def _validate_note(n: Note) -> None:
+    if not (MIDI_MIN <= n.pitch <= MIDI_MAX and 0 <= n.onset < n.offset):
+        raise ValueError(f"note out of range: {n}")
+
+
 def build_prompt(frames_text: str, n_frames: int) -> str:
     """The user message for one clip. The same text goes to the base model and the trained one."""
     return PROMPT_TEMPLATE.format(
@@ -58,8 +80,6 @@ def build_prompt(frames_text: str, n_frames: int) -> str:
         n_frames=n_frames,
         midi_min=MIDI_MIN,
         midi_max=MIDI_MAX,
-        level_min=LEVEL_MIN,
-        level_max=LEVEL_MAX,
         empty=EMPTY_ANSWER,
         frames=frames_text,
     )
@@ -82,13 +102,9 @@ def encode_frames(frames: Mapping[int, Iterable[Peak]]) -> str:
             continue
         for p in peaks:
             _validate_peak(p)
-        cells = " ".join(f"{p.pitch}:{p.level}{'+' if p.onset else ''}" for p in peaks)
-        lines.append(f"{t}| {cells}")
+        cells = "".join(f"{p.pitch}{_level_letter(p)}" for p in peaks)
+        lines.append(f"{t}|{cells}")
     return "\n".join(lines)
-
-
-_FRAME_LINE = re.compile(r"^(\d+)\|((?: \d+:\d\+?)+)$")
-_PEAK = re.compile(r"(\d+):(\d)(\+?)")
 
 
 def decode_frames(text: str) -> dict[int, list[Peak]]:
@@ -98,7 +114,10 @@ def decode_frames(text: str) -> dict[int, list[Peak]]:
         m = _FRAME_LINE.match(line)
         if m is None:
             raise ValueError(f"malformed frame line: {line!r}")
-        peaks = [Peak(int(p), int(lv), plus == "+") for p, lv, plus in _PEAK.findall(m.group(2))]
+        peaks = [
+            Peak(int(p), LEVEL_LETTERS.index(letter.lower()) + LEVEL_MIN, letter.isupper())
+            for p, letter in _PEAK.findall(m.group(2))
+        ]
         for p in peaks:
             _validate_peak(p)
         frames[int(m.group(1))] = peaks
@@ -119,10 +138,6 @@ def encode_notes(notes: Iterable[Note]) -> str:
     if not unique:
         return EMPTY_ANSWER
     return "\n".join(f"{n.onset} {n.pitch} {n.offset}" for n in unique)
-
-
-_NOTE_LINE = re.compile(r"^\s*(\d+)\s+(\d+)\s+(\d+)\s*$")
-_THINK_END = "</think>"
 
 
 def decode_notes(text: str, n_frames: int | None = None) -> ParsedNotes:
@@ -175,13 +190,3 @@ def notes_from_seconds(events: Iterable[tuple[float, float, int]], window_start_
         if key not in longest or n.offset > longest[key].offset:
             longest[key] = n
     return sorted(longest.values())
-
-
-def _validate_peak(p: Peak) -> None:
-    if not (MIDI_MIN <= p.pitch <= MIDI_MAX and LEVEL_MIN <= p.level <= LEVEL_MAX):
-        raise ValueError(f"peak out of range: {p}")
-
-
-def _validate_note(n: Note) -> None:
-    if not (MIDI_MIN <= n.pitch <= MIDI_MAX and 0 <= n.onset < n.offset):
-        raise ValueError(f"note out of range: {n}")

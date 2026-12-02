@@ -32,7 +32,9 @@ def _random_notes(rng: random.Random, n: int, n_frames: int) -> list[Note]:
 def test_frames_round_trip_through_prompt():
     frames = {12: [Peak(64, 8, True), Peak(48, 9, True)], 13: [Peak(48, 9, False)], 40: []}
     text = encode_frames(frames)
-    assert text == "12| 48:9+ 64:8+\n13| 48:9"
+    assert text == "12|48I64H\n13|48i"
+    # Levels 1..9 are a..i; a 3-digit pitch still parses, as the letter ends each peak.
+    assert decode_frames("0|21a108I") == {0: [Peak(21, 1, False), Peak(108, 9, True)]}
     assert decode_frames(text) == {12: [Peak(48, 9, True), Peak(64, 8, True)], 13: [Peak(48, 9, False)]}
     assert frames_from_prompt(build_prompt(text, 200)) == decode_frames(text)
 
@@ -41,7 +43,9 @@ def test_frames_reject_out_of_range():
     with pytest.raises(ValueError):
         encode_frames({0: [Peak(20, 5, False)]})
     with pytest.raises(ValueError):
-        decode_frames("0| 60:0")
+        decode_frames("0|60j")
+    with pytest.raises(ValueError):
+        decode_frames("0| 60a")
 
 
 def test_notes_round_trip_and_empty():
