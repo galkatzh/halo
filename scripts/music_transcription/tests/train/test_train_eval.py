@@ -98,6 +98,19 @@ def test_eval_cli_scores_the_heuristic_and_refuses_other_settings_in_its_dir(eva
 
 
 @pytest.mark.usefixtures("mtx_pythonpath")
+def test_eval_cli_limit_spreads_the_clips_over_a_set_ordered_by_source(eval_set: Path, tmp_path: Path):
+    rows = [json.loads(line) for line in eval_set.read_text().splitlines()]
+    ordered = tmp_path / "ordered.jsonl"
+    ordered.write_text("".join(json.dumps(r) + "\n" for r in sorted(rows, key=lambda r: r["source"])))
+    out = tmp_path / "eval"
+    result = _run_eval("--heuristic", "--eval_set", str(ordered), "--output_dir", str(out), "--limit", "4")
+    assert result.returncode == 0, result.stderr
+    report = json.loads((out / "report.json").read_text())["report"]
+    assert report["overall"]["n"] == 4
+    assert set(report["by_source"]) == {"maestro", "synth-midi"}
+
+
+@pytest.mark.usefixtures("mtx_pythonpath")
 def test_eval_cli_serves_a_model_on_replicas_and_scores_greedy_answers(eval_set: Path, tmp_path: Path):
     out = tmp_path / "eval"
     result = _run_eval(

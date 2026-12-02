@@ -60,7 +60,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--eval_set", required=True, help="Eval JSONL: a local path or hf://datasets/<repo>/<file>.")
     parser.add_argument("--output_dir", type=Path, required=True, help="Where results go (outside the repo).")
     parser.add_argument("--max_tokens", type=int, default=2048, help="Answer budget per clip (default: %(default)s).")
-    parser.add_argument("--limit", type=int, help="Score only the first N clips of the set.")
+    parser.add_argument(
+        "--limit",
+        type=int,
+        help="Score N clips spread evenly over the set, so a set ordered by source keeps them all.",
+    )
     parser.add_argument("--min_level", type=int, default=1, help="Heuristic: quietest onset cue kept (default: 1).")
     parser.add_argument(
         "--keep_overtones", action="store_true", help="Heuristic: keep cues an overtone interval above a louder one."
@@ -70,7 +74,9 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    rows = load_jsonl(resolve_eval_set(args.eval_set))[: args.limit]
+    rows = load_jsonl(resolve_eval_set(args.eval_set))
+    if args.limit and args.limit < len(rows):
+        rows = [rows[i * len(rows) // args.limit] for i in range(args.limit)]
     params = SamplingParams(n=1, temperature=0.0, top_p=1.0, max_tokens=args.max_tokens, seed=None)
     system = "heuristic" if args.heuristic else args.model or args.base_url
     settings = {"system": system, "eval_set": args.eval_set, "n_clips": len(rows), "max_tokens": args.max_tokens}
