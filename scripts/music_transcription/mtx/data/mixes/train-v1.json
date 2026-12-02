@@ -1,0 +1,112 @@
+{
+  "name": "train-v1",
+  "seed": 2,
+  "window_s": 5.0,
+  "features": {
+    "top_k": 6,
+    "floor_db": -30.0
+  },
+  "soundfonts": [
+    "soundfont-fluidr3",
+    "soundfont-generaluser",
+    "soundfont-musescore",
+    "soundfont-salamander",
+    "soundfont-timgm6mb"
+  ],
+  "renderers": {
+    "pitched": {
+      "fluidsynth": 0.5,
+      "additive": 0.12,
+      "subtractive": 0.08,
+      "fm": 0.1,
+      "plucked": 0.1,
+      "wavetable": 0.1
+    },
+    "drums": {
+      "fluidsynth": 0.6,
+      "drumkit": 0.4
+    }
+  },
+  "sources": {
+    "synth-procedural": {
+      "clips": {
+        "train": 5000
+      },
+      "effects": {
+        "clean": 0.25,
+        "light": 0.45,
+        "heavy": 0.3
+      }
+    },
+    "synth-maestro-midi": {
+      "clips": {
+        "train": 6000,
+        "val": 150,
+        "test": 350
+      },
+      "effects": {
+        "clean": 0.3,
+        "light": 0.45,
+        "heavy": 0.25
+      },
+      "renderers": {
+        "pitched": {
+          "fluidsynth": 0.6,
+          "additive": 0.25,
+          "fm": 0.05,
+          "plucked": 0.05,
+          "wavetable": 0.05
+        }
+      }
+    },
+    "synth-lakh": {
+      "clips": {
+        "train": 10000,
+        "val": 150,
+        "test": 400
+      },
+      "effects": {
+        "clean": 0.3,
+        "light": 0.45,
+        "heavy": 0.25
+      }
+    },
+    "guitarset": {
+      "clips": {
+        "train": 2400,
+        "val": 150,
+        "test": 300
+      },
+      "effects": {
+        "clean": 0.4,
+        "light": 0.4,
+        "heavy": 0.2
+      }
+    },
+    "slakh": {
+      "clips": {
+        "train": 1400
+      },
+      "effects": {
+        "clean": 0.4,
+        "light": 0.4,
+        "heavy": 0.2
+      },
+      "options": {
+        "asset": "babyslakh"
+      }
+    },
+    "maestro": {
+      "clips": {
+        "train": 6000,
+        "val": 200,
+        "test": 1000
+      },
+      "effects": {
+        "clean": 0.5,
+        "light": 0.35,
+        "heavy": 0.15
+      }
+    }
+  }
+}

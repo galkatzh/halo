@@ -1,0 +1,12 @@
+{
+  "name": "smoke",
+  "seed": 0,
+  "window_s": 5.0,
+  "renderers": {
+    "pitched": {"additive": 1, "subtractive": 1, "fm": 1, "plucked": 1, "wavetable": 1},
+    "drums": {"drumkit": 1}
+  },
+  "sources": {
+    "synth-procedural": {"clips": {"train": 40}, "effects": {"clean": 1, "light": 1, "heavy": 1}}
+  }
+}

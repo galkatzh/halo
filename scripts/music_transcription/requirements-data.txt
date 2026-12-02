@@ -1,0 +1,22 @@
+# The data side (mtx/data, tests/data, launch/data): python 3.12, e.g.
+#   uv venv --python 3.12 .venv-data && uv pip install --python .venv-data -r requirements-data.txt
+# FluidSynth renders also need the libfluidsynth shared library (Debian/Ubuntu: apt install libfluidsynth3).
+numpy>=2.2,<3
+scipy>=1.14
+librosa>=0.11
+soundfile>=0.13  # FLAC and WAV I/O (bundles libsndfile)
+soxr>=0.5
+pyarrow>=19
+pretty_midi>=0.2.10
+mido>=1.3
+pyyaml>=6  # Slakh metadata
+pyfluidsynth>=1.3.4
+pedalboard>=0.9.16  # effects and the MP3 codec round trip
+pyroomacoustics>=0.8  # simulated room impulse responses
+tokenizers>=0.21  # prompt lengths under the Nemotron tokenizer
+huggingface_hub>=0.30  # tokenizer download
+requests>=2.32  # asset downloads
+fsspec>=2024.12  # MAESTRO audio by HTTP range requests
+aiohttp>=3.10  # fsspec's HTTP backend
+modal>=1.6,<2  # launch/data (host side)
+pytest>=8

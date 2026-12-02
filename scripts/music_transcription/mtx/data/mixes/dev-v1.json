@@ -1,0 +1,107 @@
+{
+  "name": "dev-v1",
+  "seed": 1,
+  "window_s": 5.0,
+  "soundfonts": [
+    "soundfont-fluidr3",
+    "soundfont-generaluser",
+    "soundfont-musescore",
+    "soundfont-timgm6mb"
+  ],
+  "renderers": {
+    "pitched": {
+      "fluidsynth": 0.5,
+      "additive": 0.12,
+      "subtractive": 0.08,
+      "fm": 0.1,
+      "plucked": 0.1,
+      "wavetable": 0.1
+    },
+    "drums": {
+      "fluidsynth": 0.6,
+      "drumkit": 0.4
+    }
+  },
+  "sources": {
+    "synth-procedural": {
+      "clips": {
+        "train": 1200
+      },
+      "effects": {
+        "clean": 0.25,
+        "light": 0.45,
+        "heavy": 0.3
+      }
+    },
+    "synth-maestro-midi": {
+      "clips": {
+        "train": 500,
+        "val": 60,
+        "test": 120
+      },
+      "effects": {
+        "clean": 0.3,
+        "light": 0.45,
+        "heavy": 0.25
+      },
+      "renderers": {
+        "pitched": {
+          "fluidsynth": 0.6,
+          "additive": 0.25,
+          "fm": 0.05,
+          "plucked": 0.05,
+          "wavetable": 0.05
+        }
+      }
+    },
+    "synth-lakh": {
+      "clips": {
+        "train": 700,
+        "val": 60,
+        "test": 120
+      },
+      "effects": {
+        "clean": 0.3,
+        "light": 0.45,
+        "heavy": 0.25
+      }
+    },
+    "guitarset": {
+      "clips": {
+        "train": 500,
+        "val": 100,
+        "test": 150
+      },
+      "effects": {
+        "clean": 0.5,
+        "light": 0.35,
+        "heavy": 0.15
+      }
+    },
+    "slakh": {
+      "clips": {
+        "train": 200
+      },
+      "effects": {
+        "clean": 0.5,
+        "light": 0.35,
+        "heavy": 0.15
+      },
+      "options": {
+        "asset": "babyslakh"
+      }
+    },
+    "maestro": {
+      "clips": {
+        "train": 200,
+        "val": 50,
+        "test": 150
+      },
+      "effects": {
+        "clean": 0.5,
+        "light": 0.35,
+        "heavy": 0.15
+      }
+    }
+  }
+}
