@@ -5,9 +5,11 @@ Volume holding every run, the Hub token from a Modal secret, the run itself driv
   modal run --detach -m launch.modal_app::main --tier tier1 --run-name t1 --build-repo <org>/<clip build>
   modal run -m launch.modal_app::stage --run-name t1 --stage-args "eval --model sft --eval_set eval-mini"
 Read at import, so set them alike for every `modal run` of one run: MTX_MODAL_GPU (H100, H200 or B200; default
-H200), MTX_MODAL_VOLUME (default mtx-runs) and MTX_MODAL_HF_SECRET (a secret holding HF_TOKEN; default
-huggingface-secret). Rerunning a command resumes its run: finished stages are skipped. Use Modal's image builder
-2025.06 or newer, which keeps its runtime apart from the images' Python packages.
+H200), MTX_MODAL_VOLUME (default mtx-runs), MTX_MODAL_HF_SECRET (a secret holding HF_TOKEN; default none, so
+public downloads run anonymously and the Hub-writing stages fail for want of a token) and MTX_MODAL_STAGE_TIMEOUT_H
+(each container's limit in hours; default 24, Modal's maximum: set it low on smoke runs so a hang costs little).
+Rerunning a command resumes its run: finished stages are skipped. Use Modal's image builder 2025.06 or newer, which
+keeps its runtime apart from the images' Python packages.
 """
 
 from __future__ import annotations
@@ -34,7 +36,8 @@ from launch.plan import (
 
 GPU_TYPE = os.environ.get("MTX_MODAL_GPU", "H200")
 VOLUME_NAME = os.environ.get("MTX_MODAL_VOLUME", "mtx-runs")
-HF_SECRET_NAME = os.environ.get("MTX_MODAL_HF_SECRET", "huggingface-secret")
+HF_SECRET_NAME = os.environ.get("MTX_MODAL_HF_SECRET", "")
+STAGE_TIMEOUT_S = round(float(os.environ.get("MTX_MODAL_STAGE_TIMEOUT_H", "24")) * 3600)
 VOLUME_ROOT = "/vol"
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MTX_DIR = "scripts/music_transcription"
@@ -72,8 +75,8 @@ app = modal.App("mtx-transcription", include_source=False)
 halo_image = _build_image("halo")
 vllm_image = _build_image("vllm")
 volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True, version=2)
-hf_secret = modal.Secret.from_name(HF_SECRET_NAME)
-stage_settings = {"volumes": {VOLUME_ROOT: volume}, "secrets": [hf_secret], "timeout": DAY_S}
+secrets = [modal.Secret.from_name(HF_SECRET_NAME)] if HF_SECRET_NAME else []
+stage_settings = {"volumes": {VOLUME_ROOT: volume}, "secrets": secrets, "timeout": min(STAGE_TIMEOUT_S, DAY_S)}
 
 
 def _run_stage(argv: list[str]) -> None:
