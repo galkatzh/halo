@@ -137,8 +137,12 @@ def test_run_pipeline_waits_on_foreground_and_reports_background_failures_last()
 def test_recipe_runs_cover_every_training_tier():
     runs = named_recipe_runs()
     assert {(tier, method) for tier, method, _, _ in runs} == {
-        (name, method) for name, tier in TIERS.items() if tier.sft_recipe for method in ("sft", "grpo")
+        (name, method)
+        for name, tier in TIERS.items()
+        for method, recipe in (("sft", tier.sft_recipe), ("grpo", tier.grpo_recipe))
+        if recipe
     }
+    assert ("probe", "grpo") not in {(tier, method) for tier, method, _, _ in runs}
 
 
 def test_run_config_fills_only_keys_the_recipe_declares(tmp_path: Path):
