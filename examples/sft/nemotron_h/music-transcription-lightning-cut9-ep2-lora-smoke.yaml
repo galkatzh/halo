@@ -9,7 +9,7 @@
 model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
 model_init_kwargs:
   num_hidden_layers: 9
-  layers_block_type: [mamba, moe, mamba, moe, mamba, attention, moe, mamba, moe]
+  layers_block_type: [linear_attention, moe, linear_attention, moe, linear_attention, full_attention, moe, linear_attention, moe]  # transformers spelling: an override is set as is, unremapped
 moe_balancing: bias_update
 
 dataset:
