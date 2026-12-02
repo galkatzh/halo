@@ -43,6 +43,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 MTX_DIR = "scripts/music_transcription"
 RECIPES = sorted({p for tier in TIERS.values() for p in (tier.sft_recipe, tier.grpo_recipe) if p})
 DAY_S = 24 * 3600  # Modal's cap on a function's timeout
+MODAL_DEPS_DIR = "/opt/modal_deps"
 
 
 def _build_image(kind: str) -> modal.Image:
@@ -50,6 +51,13 @@ def _build_image(kind: str) -> modal.Image:
     tag = VLLM_IMAGE if kind == "vllm" else HALO_IMAGES[GPU_ARCH[GPU_TYPE]]
     # Modal starts its runtime with `python`; the vLLM image ships `python3` only.
     setup = ['RUN command -v python >/dev/null || ln -s "$(command -v python3)" /usr/local/bin/python']
+    if kind == "vllm":
+        # Modal mounts its client at /pkg but not the client's dependencies: the Halo image ships them, the vLLM image
+        # does not. A .pth file puts them after the image's own packages, so vLLM keeps every version it pins.
+        setup.append(
+            f'RUN python3 -m pip install --no-cache-dir --target {MODAL_DEPS_DIR} "modal=={modal.__version__}"'
+            f" && echo {MODAL_DEPS_DIR} > \"$(python3 -c 'import site; print(site.getsitepackages()[0])')/zz-modal-deps.pth\""
+        )
     image = (
         modal.Image.from_registry(tag, setup_dockerfile_commands=setup)
         .entrypoint([])
