@@ -125,3 +125,30 @@ def test_validate_clip_returns_the_frames_body():
     clip = build_clip(random.Random(2), "c", piece_id="p", split="train", source="s", kind="real")
     frames_text = validate_clip(clip)
     assert fmt.build_prompt(frames_text, clip["n_frames"]) == clip["prompt"]
+
+
+def _as_note_model_clip(clip: dict) -> dict:
+    """The clip with its frames written as a note-model (`bpnote-v1`) prompt."""
+    frames_text = fmt.encode_frames(fmt.frames_from_prompt(clip["prompt"]))
+    prompt = fmt.build_prompt(frames_text, clip["n_frames"], fmt.NOTE_MODEL_VERSION)
+    return {**clip, "prompt": prompt, "features_version": fmt.NOTE_MODEL_VERSION}
+
+
+def test_a_note_model_build_converts_with_its_own_prompt_text(tmp_path: Path):
+    clips, eval_sets = build_fake_clips()
+    build = write_clip_build(tmp_path / "build", [_as_note_model_clip(c) for c in clips], eval_sets)
+    manifest = convert_build(build, tmp_path / "data", KEEP_ALL)
+    assert manifest["format_version"] == fmt.NOTE_MODEL_VERSION
+    prompt = load_jsonl(tmp_path / "data" / SFT_FILE)[0]["messages"][0]["content"]
+    assert "Basic Pitch" in prompt and "constant-Q" not in prompt
+    # The CQT prompt text on note-model frames is a prompt this version would not build.
+    with pytest.raises(ValueError, match="differs from fmt.build_prompt"):
+        validate_clip({**clips[0], "features_version": fmt.NOTE_MODEL_VERSION})
+
+
+def test_a_build_mixing_features_versions_is_refused(tmp_path: Path):
+    clips, eval_sets = build_fake_clips()
+    clips[0] = _as_note_model_clip(clips[0])
+    build = write_clip_build(tmp_path / "build", clips, eval_sets)
+    with pytest.raises(ValueError, match="mixes features versions"):
+        convert_build(build, tmp_path / "data", KEEP_ALL)

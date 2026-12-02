@@ -1,6 +1,7 @@
 """The prompt and answer text formats of music transcription: the one definition every stage uses.
 
-The model reads a spectrogram reduced to per-frame peaks, as text, and answers with note events, as text.
+The model reads per-frame peaks, as text, and answers with note events, as text. A features version names what the
+peaks are (`INPUTS`): a spectrogram's, or an audio model's note activations; the line syntax is the same for both.
 Both directions live here so the data builder, the reward and the eval parse exactly the same way.
 Standard library only: this module runs inside the Halo image, which installs nothing extra.
 """
@@ -11,7 +12,8 @@ import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-FORMAT_VERSION = "cqtpk-v2"
+FORMAT_VERSION = "cqtpk-v2"  # the CQT front end of `mtx.data.features`
+NOTE_MODEL_VERSION = "bpnote-v1"  # the note-model front end of `mtx.data.note_model`
 FPS = 25  # frames per second: hop of 40 ms
 MIDI_MIN, MIDI_MAX = 21, 108  # A0..C8, the piano range
 LEVEL_MIN, LEVEL_MAX = 1, 9
@@ -24,9 +26,14 @@ _PEAK = re.compile(r"(\d+)([a-iA-I])")
 _NOTE_LINE = re.compile(r"^\s*(\d+)\s+(\d+)\s+(\d+)\s*$")
 _THINK_END = "</think>"
 
+# What the input paragraph of the prompt says, by features version.
+INPUTS = {
+    FORMAT_VERSION: "The input is a constant-Q spectrogram reduced to its strongest peaks: {fps} frames per second ({frame_ms} ms per frame), {n_frames} frames in total, numbered from 0. Each line is a frame number, `|`, then that frame's peaks written back to back. A peak is a MIDI pitch ({midi_min}-{midi_max}) followed by one letter for its loudness, from `a` (quiet) to `i` (loudest in the clip); an uppercase letter marks a sudden rise in energy at that pitch. For example, `12|48I60e64F` is frame 12 with pitch 48 at loudness i rising, 60 at e, and 64 at f rising. Frames with no peaks are left out. Peaks include overtones, reverb, effects and noise, not only the notes that were played.",
+    NOTE_MODEL_VERSION: "The input is what a small audio transcription model (Basic Pitch) hears: {fps} frames per second ({frame_ms} ms per frame), {n_frames} frames in total, numbered from 0. Each line is a frame number, `|`, then the pitches the model hears in that frame, written back to back. A pitch is a MIDI number ({midi_min}-{midi_max}) followed by one letter for the model's confidence that it sounds, from `a` (low) to `i` (certain); an uppercase letter marks a likely note start at that pitch. For example, `12|48I60e64F` is frame 12 with pitch 48 at confidence i starting, 60 at e, and 64 at f starting. Frames with no pitches are left out. The model makes mistakes: it hears overtones, reverb and noise as notes, misses quiet notes, and marks starts that are not there.",
+}
 PROMPT_TEMPLATE = """Transcribe the music below into notes.
 
-The input is a constant-Q spectrogram reduced to its strongest peaks: {fps} frames per second ({frame_ms} ms per frame), {n_frames} frames in total, numbered from 0. Each line is a frame number, `|`, then that frame's peaks written back to back. A peak is a MIDI pitch ({midi_min}-{midi_max}) followed by one letter for its loudness, from `a` (quiet) to `i` (loudest in the clip); an uppercase letter marks a sudden rise in energy at that pitch. For example, `12|48I60e64F` is frame 12 with pitch 48 at loudness i rising, 60 at e, and 64 at f rising. Frames with no peaks are left out. Peaks include overtones, reverb, effects and noise, not only the notes that were played.
+{input}
 
 Answer with one note per line as `onset pitch offset`: the frame where the note starts, its MIDI pitch, and the frame where it ends (offset > onset, at most {n_frames}). Sort by onset, then pitch. Leave out notes that started before frame 0. Write nothing else. If no note starts in the clip, answer `{empty}`.
 
@@ -72,22 +79,24 @@ def _validate_note(n: Note) -> None:
         raise ValueError(f"note out of range: {n}")
 
 
-def build_prompt(frames_text: str, n_frames: int) -> str:
+def build_prompt(frames_text: str, n_frames: int, features_version: str = FORMAT_VERSION) -> str:
     """The user message for one clip. The same text goes to the base model and the trained one."""
-    return PROMPT_TEMPLATE.format(
-        fps=FPS,
-        frame_ms=1000 // FPS,
-        n_frames=n_frames,
-        midi_min=MIDI_MIN,
-        midi_max=MIDI_MAX,
-        empty=EMPTY_ANSWER,
-        frames=frames_text,
-    )
+    fields = {
+        "fps": FPS,
+        "frame_ms": 1000 // FPS,
+        "n_frames": n_frames,
+        "midi_min": MIDI_MIN,
+        "midi_max": MIDI_MAX,
+        "empty": EMPTY_ANSWER,
+    }
+    return PROMPT_TEMPLATE.format(input=INPUTS[features_version].format(**fields), frames=frames_text, **fields)
 
 
-def build_messages(frames_text: str, n_frames: int, target: str | None = None) -> list[dict[str, str]]:
+def build_messages(
+    frames_text: str, n_frames: int, target: str | None = None, *, features_version: str = FORMAT_VERSION
+) -> list[dict[str, str]]:
     """Chat messages for one clip; with `target`, the assistant turn an SFT row trains on."""
-    messages = [{"role": "user", "content": build_prompt(frames_text, n_frames)}]
+    messages = [{"role": "user", "content": build_prompt(frames_text, n_frames, features_version)}]
     if target is not None:
         messages.append({"role": "assistant", "content": target})
     return messages

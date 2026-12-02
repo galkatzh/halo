@@ -57,13 +57,11 @@ def iter_clips(build_dir: Path, split: str) -> Iterator[dict]:
 
 def validate_clip(clip: dict) -> str:
     """The clip's `<frames>` body; raises ValueError when its prompt or target is not what `mtx.fmt` builds now."""
-    cid = clip["clip_id"]
-    if clip["features_version"] != fmt.FORMAT_VERSION:
-        raise ValueError(
-            f"{cid}: features_version {clip['features_version']!r}, this code reads {fmt.FORMAT_VERSION!r}"
-        )
+    cid, version = clip["clip_id"], clip["features_version"]
+    if version not in fmt.INPUTS:
+        raise ValueError(f"{cid}: features_version {version!r}, this code reads {sorted(fmt.INPUTS)}")
     frames_text = fmt.encode_frames(fmt.frames_from_prompt(clip["prompt"]))
-    if fmt.build_prompt(frames_text, clip["n_frames"]) != clip["prompt"]:
+    if fmt.build_prompt(frames_text, clip["n_frames"], version) != clip["prompt"]:
         raise ValueError(f"{cid}: the prompt differs from fmt.build_prompt of its own frames; rebuild the clips")
     parsed = fmt.decode_notes(clip["target"], clip["n_frames"])
     if parsed.n_bad_lines or fmt.encode_notes(parsed.notes) != clip["target"]:
@@ -72,7 +70,10 @@ def validate_clip(clip: dict) -> str:
 
 
 def build_sft_row(clip: dict, frames_text: str) -> dict:
-    return {"messages": fmt.build_messages(frames_text, clip["n_frames"], clip["target"])}
+    messages = fmt.build_messages(
+        frames_text, clip["n_frames"], clip["target"], features_version=clip["features_version"]
+    )
+    return {"messages": messages}
 
 
 def build_prompt_row(clip: dict, frames_text: str) -> dict:
@@ -82,7 +83,7 @@ def build_prompt_row(clip: dict, frames_text: str) -> dict:
         "source": clip["source"],
         "kind": clip["kind"],
         "n_frames": clip["n_frames"],
-        "prompt": fmt.build_messages(frames_text, clip["n_frames"]),
+        "prompt": fmt.build_messages(frames_text, clip["n_frames"], features_version=clip["features_version"]),
         "target": clip["target"],
     }
 
@@ -114,12 +115,13 @@ def _write_jsonl_line(f, row: dict) -> None:
 def convert_build(build_dir: Path, out_dir: Path, filters: Filters) -> dict:
     """Write `sft.jsonl`, `rl_prompts.jsonl`, `eval/<set>.jsonl`, then `manifest.json`, which marks a finished run.
 
-    Raises ValueError when an eval clip sits in the train split, an eval id is missing from the build, or a clip
-    fails `validate_clip`. Returns the manifest.
+    Raises ValueError when an eval clip sits in the train split, an eval id is missing from the build, a clip fails
+    `validate_clip`, or the clips mix features versions. Returns the manifest.
     """
     eval_sets = load_eval_sets(build_dir / EVAL_SETS_FILE)
     wanted = {cid for ids in eval_sets.values() for cid in ids}
     counts: dict[str, Counter] = defaultdict(Counter)
+    versions = set()
     eval_rows = {}
     (out_dir / EVAL_DIR).mkdir(parents=True, exist_ok=True)
     (out_dir / MANIFEST_FILE).unlink(missing_ok=True)
@@ -134,6 +136,9 @@ def convert_build(build_dir: Path, out_dir: Path, filters: Filters) -> dict:
                 if split != "train" and not in_eval:
                     continue
                 frames_text = validate_clip(clip)
+                versions.add(clip["features_version"])
+                if len(versions) > 1:
+                    raise ValueError(f"{build_dir} mixes features versions {sorted(versions)}: rebuild it with one")
                 if in_eval:
                     eval_rows[clip["clip_id"]] = build_prompt_row(clip, frames_text)
                 elif not _is_within_budget(clip, filters):
@@ -157,7 +162,7 @@ def convert_build(build_dir: Path, out_dir: Path, filters: Filters) -> dict:
                 _write_jsonl_line(f, eval_rows[cid])
         eval_counts[name] = dict(Counter(eval_rows[cid]["source"] for cid in ids))
     manifest = {
-        "format_version": fmt.FORMAT_VERSION,
+        "format_version": versions.pop(),
         "build": build_dir.name,
         "filters": asdict(filters),
         "counts": {name: dict(c) for name, c in counts.items()},

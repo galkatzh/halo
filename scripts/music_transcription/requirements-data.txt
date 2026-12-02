@@ -4,6 +4,7 @@
 numpy>=2.2,<3
 scipy>=1.14
 librosa>=0.11
+onnxruntime>=1.20  # the note-model front end (Basic Pitch's ONNX model)
 soundfile>=0.13  # FLAC and WAV I/O (bundles libsndfile)
 soxr>=0.5
 pyarrow>=19

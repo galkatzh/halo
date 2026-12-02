@@ -106,6 +106,20 @@ ASSETS: dict[str, Asset] = {
             "https://colinraffel.com/projects/lmd/",
         ),
         Asset(
+            "basic-pitch",
+            "Apache-2.0",
+            (
+                RemoteFile(
+                    _GH_RAW + "spotify/basic-pitch/v0.4.0/basic_pitch/saved_models/icassp_2022/nmp.onnx",
+                    "nmp.onnx",
+                    230444,
+                    "883df6247c450a4cd693c758a9b753df",
+                ),
+            ),
+            "https://github.com/spotify/basic-pitch",
+            "the note model of the note-model front end (mtx.data.note_model), as basic-pitch 0.4.0 ships it",
+        ),
+        Asset(
             "slakh-splits",
             "CC-BY-4.0",
             (
