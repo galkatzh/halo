@@ -1,8 +1,9 @@
 """Score a model on a music-transcription eval set: serve it with vLLM replicas (or use running servers), answer each
 clip greedily with thinking off, score with `mtx.score`, and write generations, a JSON report and a per-source table.
 
-The base model and a trained one run the same command; `--heuristic` scores the non-LLM baseline instead. In the
-vLLM image, from the repo root (no installs, no token for public repos):
+The base model and a trained one run the same command; `--heuristic` scores the non-LLM baseline instead, and
+`--external` an outside audio transcriber's notes (`mtx.evaluate.external`). In the vLLM image, from the repo root
+(no installs, no token for public repos):
   PYTHONPATH=scripts/music_transcription:$PYTHONPATH python3 -m mtx.evaluate.run \\
       --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 --gpus all --tp 2 \\
       --eval_set hf://datasets/<org>/<repo>/eval/eval-mini.jsonl --output_dir /tmp/mtx-eval/base
@@ -17,6 +18,7 @@ from pathlib import Path
 
 from huggingface_hub import hf_hub_download
 
+from mtx.evaluate.external import build_external_completer
 from mtx.evaluate.generation import SamplingParams, generate_records, load_jsonl
 from mtx.evaluate.heuristic import build_heuristic_completer
 from mtx.evaluate.report import build_report, format_report
@@ -57,6 +59,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     target = add_endpoint_args(parser)
     target.add_argument("--heuristic", action="store_true", help="Score the non-LLM onset-peak baseline instead.")
+    target.add_argument("--external", type=Path, help="Score an outside transcriber's notes JSONL instead.")
     parser.add_argument("--eval_set", required=True, help="Eval JSONL: a local path or hf://datasets/<repo>/<file>.")
     parser.add_argument("--output_dir", type=Path, required=True, help="Where results go (outside the repo).")
     parser.add_argument("--max_tokens", type=int, default=2048, help="Answer budget per clip (default: %(default)s).")
@@ -78,7 +81,7 @@ def main() -> None:
     if args.limit and args.limit < len(rows):
         rows = [rows[i * len(rows) // args.limit] for i in range(args.limit)]
     params = SamplingParams(n=1, temperature=0.0, top_p=1.0, max_tokens=args.max_tokens, seed=None)
-    system = "heuristic" if args.heuristic else args.model or args.base_url
+    system = args.model or args.base_url or ("heuristic" if args.heuristic else f"external:{args.external}")
     settings = {"system": system, "eval_set": args.eval_set, "n_clips": len(rows), "max_tokens": args.max_tokens}
     if args.heuristic:
         settings |= {"min_level": args.min_level, "drop_overtones": not args.keep_overtones}
@@ -87,6 +90,8 @@ def main() -> None:
     if args.heuristic:
         complete = build_heuristic_completer(min_level=args.min_level, drop_overtones=not args.keep_overtones)
         records = generate_records(rows, complete, params, generations, max_workers=1)
+    elif args.external:
+        records = generate_records(rows, build_external_completer(args.external), params, generations, max_workers=1)
     else:
         with open_endpoint_pool(args, args.output_dir / "logs") as pool:
             records = generate_records(rows, pool.complete, params, generations, max_workers=args.max_workers)

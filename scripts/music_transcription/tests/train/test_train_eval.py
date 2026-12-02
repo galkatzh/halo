@@ -1,4 +1,5 @@
-"""The heuristic baseline, the report and the eval CLI end to end (heuristic, and a model behind stand-in servers)."""
+"""The heuristic baseline, the report and the eval CLI end to end (heuristic, an outside transcriber's notes, and a
+model behind stand-in servers)."""
 
 from __future__ import annotations
 
@@ -95,6 +96,36 @@ def test_eval_cli_scores_the_heuristic_and_refuses_other_settings_in_its_dir(eva
     assert "overall" in (out / "report.txt").read_text()
     again = _run_eval("--heuristic", "--eval_set", str(eval_set), "--output_dir", str(out), "--keep_overtones")
     assert again.returncode != 0 and "other settings" in again.stderr
+
+
+@pytest.mark.usefixtures("mtx_pythonpath")
+def test_eval_cli_scores_outside_notes_like_the_reference(eval_set: Path, tmp_path: Path):
+    rows = [json.loads(line) for line in eval_set.read_text().splitlines()]
+
+    def write_notes(name: str, rows: list[dict], shift: int) -> Path:
+        """Each row's target notes in seconds from the clip start, `shift` frames late."""
+        path = tmp_path / name
+        lines = []
+        for r in rows:
+            notes = fmt.decode_notes(r["target"], r["n_frames"]).notes
+            seconds = [[(n.onset + shift) / fmt.FPS, (n.offset + shift) / fmt.FPS, n.pitch] for n in notes]
+            lines.append(json.dumps({"id": r["id"], "notes": seconds}) + "\n")
+        path.write_text("".join(lines))
+        return path
+
+    def run(notes: Path, out: str) -> tuple[subprocess.CompletedProcess, Path]:
+        args = ("--external", str(notes), "--eval_set", str(eval_set), "--output_dir", str(tmp_path / out))
+        return _run_eval(*args), tmp_path / out / "report.json"
+
+    exact, report = run(write_notes("exact.jsonl", rows, 0), "exact")
+    assert exact.returncode == 0, exact.stderr
+    overall = json.loads(report.read_text())["report"]["overall"]
+    assert overall["n"] == 10 and overall["reward"] == pytest.approx(1.0)
+    late, report = run(write_notes("late.jsonl", rows, 2), "late")
+    assert late.returncode == 0, late.stderr
+    assert json.loads(report.read_text())["report"]["overall"]["note_f1"] == 0.0
+    partial, _ = run(write_notes("partial.jsonl", rows[1:], 0), "partial")
+    assert partial.returncode != 0 and f"no notes for clip {rows[0]['id']}" in partial.stderr
 
 
 @pytest.mark.usefixtures("mtx_pythonpath")
