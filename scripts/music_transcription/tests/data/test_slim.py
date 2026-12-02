@@ -8,6 +8,7 @@ import pyarrow.parquet as pq
 import pytest
 from mtx.data import slim
 from mtx.data.clips import CLIP_SCHEMA
+from mtx.fmt import FORMAT_VERSION
 
 
 def _row(split: str, i: int) -> dict:
@@ -24,7 +25,7 @@ def _row(split: str, i: int) -> dict:
         "audio_flac": b"x" * 1000,
         "notes": [{"onset_s": 0.1, "offset_s": 0.5, "pitch": 60 + i, "velocity": 90, "program": 0, "is_drum": False}],
         "render": json.dumps({"seed": i}),
-        "features_version": "cqtpk-v1",
+        "features_version": FORMAT_VERSION,
         "n_frames": 125,
         "prompt": f"prompt {i}",
         "target": f"2 {60 + i} 12",

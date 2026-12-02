@@ -131,13 +131,18 @@ def build_clip(ctx: BuildContext, job: ClipJob) -> dict | None:
     piece = pieces[piece_index]
     tracks = ctx.load_tracks(piece)
     duration = piece.duration_s if piece.duration_s is not None else resolve_duration(tracks)
-    starts = find_window_starts(tracks, duration, mix.window_s, build_rng(mix.seed, "windows", piece.piece_id))
+    is_real = source.kind == "real"
+    is_augmented = not is_real and job.split == "train"
+    # A render stretched by k keeps only the first window_s / k seconds of its window's notes.
+    span = mix.window_s / max(1.0, smix.augment.stretch[1]) if is_augmented else mix.window_s
+    starts = find_window_starts(
+        tracks, duration, mix.window_s, build_rng(mix.seed, "windows", piece.piece_id), onset_span_s=span
+    )
     if not starts:
         return None
     window_idx, render_idx = slot % len(starts), slot // len(starts)
     clip_id = f"{job.source}:{piece.piece_id}:{window_idx}:{render_idx}"
     seed = resolve_seed(mix.seed, clip_id)
-    is_real = source.kind == "real"
     tier: Tier = "clean" if is_real and job.split != "train" else _choose_tier(smix.effects, build_rng(seed, "tier"))
     if is_real and tier == "clean" and render_idx > 0:
         return None
@@ -148,7 +153,7 @@ def build_clip(ctx: BuildContext, job: ClipJob) -> dict | None:
         lead = min(start, PREROLL_S)
         audio = load_audio_window(piece.audio_path, start - lead, mix.window_s + lead, sr)
     else:
-        if job.split == "train":
+        if is_augmented:
             tracks, render["augment"] = augment_tracks(tracks, build_rng(seed, "augment"), smix.augment)
             start = round(start * render["augment"]["stretch"], 4)
         lead = PREROLL_S
@@ -164,10 +169,11 @@ def build_clip(ctx: BuildContext, job: ClipJob) -> dict | None:
         )
     chain = sample_chain(tier, build_rng(seed, "effects"), ctx.rooms)
     render["effects"] = chain
-    audio = apply_chain(audio, sr, chain, ctx.rooms)
-    n_samples = int(round(mix.window_s * sr))
     lead_samples = int(round(lead * sr))
-    pcm = quantize_pcm16(audio[lead_samples : lead_samples + n_samples])
+    audio = apply_chain(audio, sr, chain, ctx.rooms, lead_samples)
+    pcm = quantize_pcm16(audio[lead_samples : lead_samples + int(round(mix.window_s * sr))])
+    if not pcm.any():
+        return None  # a silent render (no sample for its notes) teaches nothing and matches every other silent clip
     n_frames = resolve_n_frames(mix.window_s)
     prompt = build_prompt(build_frames_text(pcm16_to_float(pcm), n_frames, mix.features), n_frames)
     events = [(n.onset_s, n.offset_s, n.pitch) for t in tracks if not t.is_drum for n in t.notes]

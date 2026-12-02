@@ -84,8 +84,10 @@ def render_window(
     """Mono audio of `[start_s - PREROLL_S, start_s + duration_s)` and one record per track for the `render` JSON.
 
     Each track draws its renderer from the weights: `fluidsynth` (a random listed SoundFont defining the track's program),
-    a numpy family from `INSTRUMENTS`, or for drums `drumkit`. Tracks are balanced by RMS over the window, then
-    given a random gain. The caller applies effects to the whole buffer and crops the pre-roll afterwards.
+    a numpy family from `INSTRUMENTS`, or for drums `drumkit`. Tracks are balanced by RMS over the whole buffer (over
+    the window alone, a track that mostly plays in the pre-roll would get a huge gain), then given a random gain. Notes
+    that end before the buffer are left out, since a track of release tails alone would be balanced up to full level.
+    The caller applies effects to the whole buffer and crops the pre-roll afterwards.
     """
     t0 = start_s - PREROLL_S
     end = start_s + duration_s
@@ -93,7 +95,7 @@ def render_window(
     mix = np.zeros(n)
     records = []
     for index, track in enumerate(tracks):
-        notes = [nt for nt in track.notes if nt.onset_s < end and nt.onset_s + MAX_NOTE_S > t0]
+        notes = [nt for nt in track.notes if nt.onset_s < end and min(nt.offset_s, nt.onset_s + MAX_NOTE_S) > t0]
         if not notes:
             continue
         renderer = _choose(drum_weights if track.is_drum else pitched_weights, rng)
@@ -117,7 +119,7 @@ def render_window(
             instrument = DrumKit.sample(rng) if renderer == DRUMKIT else INSTRUMENTS[renderer].sample(rng)
             audio = render_instrument_track(instrument, notes, t0, n, sr, rng)
             record["params"] = instrument.describe()
-        rms = float(np.sqrt(np.mean(audio[int(PREROLL_S * sr) :] ** 2)))
+        rms = float(np.sqrt(np.mean(audio**2)))
         if rms < 1e-6:
             continue
         gain_db = float(rng.uniform(*(DRUM_GAIN_DB if track.is_drum else PITCHED_GAIN_DB)))

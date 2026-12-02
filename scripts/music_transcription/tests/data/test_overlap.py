@@ -51,8 +51,8 @@ def _render_row(
     ]
     rng = np.random.default_rng(seed)
     audio, _ = render_window(tracks, start_s, WINDOW_S, SAMPLE_RATE, rng, {renderer: 1.0}, {"drumkit": 1.0}, None)
-    audio = apply_chain(audio, SAMPLE_RATE, sample_chain(tier, rng, ROOMS), ROOMS)
     lead = int(PREROLL_S * SAMPLE_RATE)
+    audio = apply_chain(audio, SAMPLE_RATE, sample_chain(tier, rng, ROOMS), ROOMS, lead)
     pcm = quantize_pcm16(audio[lead : lead + int(WINDOW_S * SAMPLE_RATE)])
     notes = [
         _note(n.onset_s - start_s, n.pitch)

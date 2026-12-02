@@ -3,15 +3,14 @@
   "seed": 2,
   "window_s": 5.0,
   "features": {
-    "top_k": 6,
+    "top_k": 8,
     "floor_db": -30.0
   },
   "soundfonts": [
     "soundfont-fluidr3",
     "soundfont-generaluser",
     "soundfont-musescore",
-    "soundfont-salamander",
-    "soundfont-timgm6mb"
+    "soundfont-salamander"
   ],
   "renderers": {
     "pitched": {
@@ -30,7 +29,7 @@
   "sources": {
     "synth-procedural": {
       "clips": {
-        "train": 5000
+        "train": 7500
       },
       "effects": {
         "clean": 0.25,
@@ -40,9 +39,9 @@
     },
     "synth-maestro-midi": {
       "clips": {
-        "train": 6000,
+        "train": 8000,
         "val": 150,
-        "test": 350
+        "test": 400
       },
       "effects": {
         "clean": 0.3,
@@ -61,9 +60,9 @@
     },
     "synth-lakh": {
       "clips": {
-        "train": 10000,
+        "train": 14000,
         "val": 150,
-        "test": 400
+        "test": 450
       },
       "effects": {
         "clean": 0.3,
@@ -73,9 +72,9 @@
     },
     "guitarset": {
       "clips": {
-        "train": 2400,
-        "val": 150,
-        "test": 300
+        "train": 2000,
+        "val": 60,
+        "test": 200
       },
       "effects": {
         "clean": 0.4,
@@ -85,7 +84,7 @@
     },
     "slakh": {
       "clips": {
-        "train": 1400
+        "train": 1850
       },
       "effects": {
         "clean": 0.4,
@@ -98,9 +97,9 @@
     },
     "maestro": {
       "clips": {
-        "train": 6000,
+        "train": 8600,
         "val": 200,
-        "test": 1000
+        "test": 1200
       },
       "effects": {
         "clean": 0.5,

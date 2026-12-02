@@ -262,7 +262,7 @@ _PLUGINS: dict[str, Callable[[Mapping], pb.Plugin]] = {
 }
 
 
-def _apply_effect(name: str, p: Mapping, x: np.ndarray, sr: int, rooms: RoomBank | None) -> np.ndarray:
+def _apply_effect(name: str, p: Mapping, x: np.ndarray, sr: int, rooms: RoomBank | None, lead: int) -> np.ndarray:
     if name in _PLUGINS:
         return _PLUGINS[name](p)(x.astype(np.float32), sr)
     rng = build_rng("effect", name, p.get("seed", 0))
@@ -288,13 +288,18 @@ def _apply_effect(name: str, p: Mapping, x: np.ndarray, sr: int, rooms: RoomBank
         peak = float(np.abs(x).max()) + 1e-12
         return np.clip(x / peak * 10 ** (p["drive_db"] / 20), -1.0, 1.0)
     if name == "normalize":
-        return x * (10 ** (p["peak_db"] / 20) / (float(np.abs(x).max()) + 1e-12))
+        return x * (10 ** (p["peak_db"] / 20) / (float(np.abs(x[lead:]).max()) + 1e-12))
     raise ValueError(f"unknown effect {name!r}")
 
 
-def apply_chain(audio: np.ndarray, sr: int, chain: list[dict], rooms: RoomBank | None) -> np.ndarray:
-    """Run a chain from `sample_chain` (or a stored `render` record) over mono audio; deterministic."""
+def apply_chain(audio: np.ndarray, sr: int, chain: list[dict], rooms: RoomBank | None, lead: int = 0) -> np.ndarray:
+    """Run a chain from `sample_chain` (or a stored `render` record) over mono audio; deterministic.
+
+    `normalize` sets the peak of the audio after its first `lead` samples: the pre-roll the caller crops, whose level
+    must not decide the window's.
+    """
     x = audio.astype(np.float64)
     for effect in chain:
-        x = np.asarray(_apply_effect(effect["name"], effect["params"], x, sr, rooms), dtype=np.float64).reshape(-1)
+        y = _apply_effect(effect["name"], effect["params"], x, sr, rooms, lead)
+        x = np.asarray(y, dtype=np.float64).reshape(-1)
     return x.astype(np.float32)

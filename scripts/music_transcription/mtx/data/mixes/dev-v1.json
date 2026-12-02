@@ -5,8 +5,7 @@
   "soundfonts": [
     "soundfont-fluidr3",
     "soundfont-generaluser",
-    "soundfont-musescore",
-    "soundfont-timgm6mb"
+    "soundfont-musescore"
   ],
   "renderers": {
     "pitched": {

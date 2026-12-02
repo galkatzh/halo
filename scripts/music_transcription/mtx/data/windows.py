@@ -14,9 +14,15 @@ def resolve_duration(tracks: list[Track]) -> float:
 
 
 def find_window_starts(
-    tracks: list[Track], duration_s: float, window_s: float, rng: np.random.Generator, min_onsets: int = 1
+    tracks: list[Track],
+    duration_s: float,
+    window_s: float,
+    rng: np.random.Generator,
+    min_onsets: int = 1,
+    onset_span_s: float | None = None,
 ) -> list[float]:
-    """Window starts, in random order: every `window_s` from a random phase, each holding `min_onsets` onsets.
+    """Window starts, in random order: every `window_s` from a random phase, each holding `min_onsets` pitched
+    onsets in its first `onset_span_s` (default: all of it).
 
     A piece shorter than one window yields one window at 0, padded at the end.
     """
@@ -28,6 +34,7 @@ def find_window_starts(
     else:
         phase = float(rng.uniform(0.0, min(window_s, duration_s - window_s)))
         candidates = list(np.arange(phase, duration_s - window_s + 1e-9, window_s))
-    counts = np.searchsorted(onsets, np.array(candidates) + window_s) - np.searchsorted(onsets, candidates)
+    span = window_s if onset_span_s is None else onset_span_s
+    counts = np.searchsorted(onsets, np.array(candidates) + span) - np.searchsorted(onsets, candidates)
     kept = [round(float(s), 4) for s, c in zip(candidates, counts, strict=True) if c >= min_onsets]
     return [kept[i] for i in rng.permutation(len(kept))]
