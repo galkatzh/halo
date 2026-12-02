@@ -1,0 +1,63 @@
+# Smoke tier 1 of music-transcription-lightning-ep8-lora.yaml on two GPUs: Lightning cut to its first 9 layers
+# (4 Mamba, 4 MoE, 1 attention, every block kind) at ep2, a few steps. It proves the plumbing (rows, template,
+# completion mask, EP LoRA, folded save, vLLM serving of the export, GRPO on it), not quality: the cut model is not
+# a transcriber. The cut is the model-config override the family's real-checkpoint GPU test uses
+# (tests/gpu/models/test_nemotron_h_real_checkpoint.py --layers); the export writes the cut's layer list in
+# transformers' spelling, which vLLM's config reader takes (SGLang's does not).
+# Launch: torchrun --nproc_per_node=2 scripts/training/sft.py <a copy with dataset and output_dir set>
+
+model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+model_init_kwargs:
+  num_hidden_layers: 9
+  layers_block_type: [mamba, moe, mamba, moe, mamba, attention, moe, mamba, moe]
+moe_balancing: bias_update
+
+dataset:
+- path/to/sft.jsonl
+conversation_field: messages
+test_size: 0.05
+
+expert_parallel_size: 2               # ep_size 2 is the one pure-EP size below the 8-GPU domain the rules allow
+fp32_grad_reduce: true
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- in_proj
+- out_proj
+- up_proj
+- down_proj
+merge_expert_lora_on_save: true
+
+packing: true
+max_length: 16384
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 2
+max_steps: 6
+
+learning_rate: 1.0e-04
+lr_scheduler_type: constant
+warmup_steps: 0
+
+save_strategy: steps
+save_steps: 6
+save_total_limit: 1
+save_only_model: true
+eval_strategy: "no"
+output_dir: checkpoints/music-transcription-lightning-cut9-ep2-lora-smoke
+
+logging_steps: 1
+logging_first_step: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2
+
+pad_token: <unk>
+assistant_message_template: "<|im_start|>assistant\n"

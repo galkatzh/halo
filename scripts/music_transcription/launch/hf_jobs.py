@@ -1,0 +1,156 @@
+"""Run a tier, or one stage, on Hugging Face Jobs: each stage one job of Halo's or vLLM's image, every run in a Storage
+Bucket mounted at /outputs, the mtx code synced to a read-only job volume, the token from the local login.
+
+  cd scripts/music_transcription
+  python -m launch.hf_jobs --bucket <ns>/<bucket> --run_name t1 tier tier1 --build_repo <org>/<clip build>
+  python -m launch.hf_jobs --bucket <ns>/<bucket> --run_name t1 stage -- eval --model sft --eval_set eval-mini
+This process submits the jobs and waits on them, a sweep's runs side by side; rerunning the command resumes the run.
+--dry_run prints every job spec and touches no network. A --build_dir is a path the jobs read, under /outputs.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
+from functools import partial
+from pathlib import Path
+
+from huggingface_hub import (
+    JobHardware,
+    JobInfo,
+    Volume,
+    get_token,
+    inspect_job,
+    run_job,
+    sync_job_volume,
+    wait_for_job,
+)
+
+from launch.plan import (
+    HALO_IMAGES,
+    IMAGE_CODE_ROOT,
+    IMAGE_PYTHONPATH,
+    TIERS,
+    VLLM_IMAGE,
+    StageCall,
+    add_run_args,
+    build_runs_from_args,
+    run_pipeline,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+MTX_DIR = "scripts/music_transcription"
+OUTPUTS = "/outputs"
+CPU_FLAVOR = "cpu-upgrade"
+FLAVORS = frozenset(h.value for h in JobHardware)
+# H200 is the Hopper flavor; the image follows the GPU.
+IMAGES = {"halo": HALO_IMAGES["hopper"], "vllm": VLLM_IMAGE}
+DRY_RUN_CODE_SOURCE = "<namespace>/jobs-artifacts (synced at submission)"
+
+
+def resolve_flavor(gpu_flavor: str, gpus: int) -> str:
+    """`h200` -> `h200`, `h200x2`, ... by GPU count; CPU stages run on CPU_FLAVOR."""
+    flavor = CPU_FLAVOR if gpus == 0 else gpu_flavor if gpus == 1 else f"{gpu_flavor}x{gpus}"
+    if flavor not in FLAVORS:
+        raise ValueError(f"no HF Jobs flavor {flavor!r} for {gpus} GPUs of {gpu_flavor}")
+    return flavor
+
+
+def build_job_spec(call: StageCall, run_name: str, *, code: Volume, bucket: str, gpu_flavor: str) -> dict:
+    """`run_job` keyword arguments for one call, without the secrets."""
+    return {
+        "image": IMAGES[call.image],
+        "command": ["python3", "-m", "launch.stages", *call.argv(f"{OUTPUTS}/runs/{run_name}")],
+        "env": {
+            "PYTHONPATH": f"{IMAGE_CODE_ROOT}/{MTX_DIR}:{IMAGE_PYTHONPATH[call.image]}",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+            "HF_HOME": f"{OUTPUTS}/hf",
+        },
+        "flavor": resolve_flavor(gpu_flavor, call.gpus),
+        "timeout": f"{call.timeout_hours}h",
+        "name": f"mtx-{run_name}-{call.stage}",
+        "labels": {"mtx-run": run_name, "mtx-stage": call.stage},
+        "volumes": [code, Volume(type="bucket", source=bucket, mount_path=OUTPUTS, read_only=False)],
+    }
+
+
+def stage_code(destination: Path) -> Path:
+    """What the jobs import, copied out of the checkout: scripts/music_transcription (no tests) and the recipes."""
+    shutil.copytree(
+        REPO_ROOT / MTX_DIR,
+        destination / MTX_DIR,
+        ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "tests"),
+    )
+    recipes = {p for tier in TIERS.values() for p in (tier.sft_recipe, tier.grpo_recipe) if p}
+    for recipe in sorted(recipes):
+        (destination / recipe).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO_ROOT / recipe, destination / recipe)
+    return destination
+
+
+def wait_for_success(job: JobInfo) -> None:
+    wait_for_job(job.id)
+    status = inspect_job(job_id=job.id).status
+    if status.stage != "COMPLETED":
+        raise RuntimeError(f"job {job.id} ended {status.stage}: {status.message} ({job.url}; `hf jobs logs {job.id}`)")
+
+
+def submit(call: StageCall, run_name: str, *, spec_args: dict, token: str) -> JobInfo:
+    job = run_job(**build_job_spec(call, run_name, **spec_args), secrets={"HF_TOKEN": token})
+    print(f"submitted {call.stage} {' '.join(call.args)}: {job.url}", flush=True)
+    return job
+
+
+def print_spec(call: StageCall, run_name: str, *, spec_args: dict) -> None:
+    spec = build_job_spec(call, run_name, **spec_args)
+    spec["volumes"] = [asdict(v) for v in spec["volumes"]]
+    spec["secrets"] = {"HF_TOKEN": "<local token>"}
+    print(json.dumps(spec, indent=2), flush=True)
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--bucket", required=True, help="Storage Bucket for runs and caches: <namespace>/<name>.")
+    parser.add_argument("--run_name", required=True, help="The run's directory under /outputs/runs in the bucket.")
+    parser.add_argument("--gpu_flavor", default="h200", help="GPU flavor family; x<N> is appended per stage.")
+    parser.add_argument("--dry_run", action="store_true", help="Print the job specs, submit nothing.")
+    add_run_args(parser)
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
+    runs = build_runs_from_args(args, REPO_ROOT)
+    if args.dry_run:
+        code = Volume(type="bucket", source=DRY_RUN_CODE_SOURCE, mount_path=IMAGE_CODE_ROOT, read_only=True)
+        spec_args = {"code": code, "bucket": args.bucket, "gpu_flavor": args.gpu_flavor}
+        for run_name, steps in runs:
+            run_pipeline(steps, partial(print_spec, run_name=run_name, spec_args=spec_args), lambda _: None)
+        return
+    token = get_token()
+    if not token:
+        raise RuntimeError("no Hugging Face token: run `hf auth login` or export HF_TOKEN")
+    with tempfile.TemporaryDirectory() as tmp:
+        code = sync_job_volume(stage_code(Path(tmp)), IMAGE_CODE_ROOT, remote_name=f"mtx-code-{args.run_name}")
+    spec_args = {"code": code, "bucket": args.bucket, "gpu_flavor": args.gpu_flavor}
+    with ThreadPoolExecutor(max_workers=len(runs)) as pool:
+        futures = [
+            pool.submit(
+                run_pipeline,
+                steps,
+                partial(submit, run_name=run_name, spec_args=spec_args, token=token),
+                wait_for_success,
+            )
+            for run_name, steps in runs
+        ]
+        for future in futures:
+            future.result()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,69 @@
+# Offline GRPO — NVIDIA Nemotron 3.5 Lightning on music transcription, EP=8, one 8-GPU node, one round of the
+# iterated loop: completions sampled from the round's policy on vLLM, scored by mtx.score.reward (0.6 note F1 + 0.2
+# note-with-offset F1 + 0.2 frame F1, scaled by the parsed share), trained here from that same policy.
+# Derived from offline-grpo-nemotron-3.5-lightning-gsm8k-ep8.yaml (20 steps on 8x H200: 44.5 GiB reserved on rank 0
+# at 512 + 6,144 tokens); this copy changes the lengths, the advantage, the rate and the save.
+# Rows: scripts/music_transcription/mtx/rl/sample.py writes grpo.jsonl (prompt, completions, rewards; tied groups
+# dropped). The stage runner (launch/stages.py grpo) writes the policy, `dataset` and `output_dir` into a copy.
+# Launch: torchrun --nproc_per_node=8 scripts/training/grpo/offline.py <that copy>
+
+# --- Model ---
+model_name_or_path: path/to/round-policy-checkpoint
+moe_balancing: none                   # the bias SFT trained routes as it is
+
+# --- Parallelism (EP=8: one dispatch group, DP=8) ---
+expert_parallel_size: 8
+
+# --- Dataset ---
+dataset:
+- path/to/grpo.jsonl
+
+# --- Offline GRPO ---
+# z_norm keeps the size of a reward gap: the reward is a continuous F1 mix, where the rank methods would train a
+# 0.001 gap like a 0.3 one. Near-ties never reach here (the sampler drops groups with reward std < 1e-3).
+advantage_method: z_norm
+loss_type: dapo
+kl_beta: 0.0                          # every round samples from the policy it trains, at a small rate
+initial_min_log_prob: -0.5            # schedules to -3.0 on negative-advantage tokens
+use_chunked_grpo_logprobs: true       # no [tokens x 131k] logits plane
+
+# --- Training ---
+per_device_train_batch_size: 1
+num_train_epochs: 1.0
+gradient_accumulation_steps: 8        # 64 completions per step
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true                 # EP requires reentrant GC
+learning_rate: 2.0e-06                # under the shipped 5e-6: a full fine-tune, repeated every round
+weight_decay: 0.01
+lr_scheduler_type: constant_with_warmup
+warmup_steps: 5
+
+# --- Sequence Lengths ---
+# Prompts are never cut: a left cut would drop the instructions. The convert step keeps prompts <= 7,168 tokens
+# (8,192 leaves the template room) and the sampler answers in <= 2,048.
+max_prompt_length: 8192
+max_completion_length: 2048
+
+# --- Output ---
+output_dir: checkpoints/music-transcription-lightning-ep8-grpo
+save_strategy: steps
+save_steps: 100000                    # never mid-round: the save at the last step is the next round's policy
+save_total_limit: 1
+save_only_model: true
+eval_strategy: "no"                   # mtx.evaluate.run scores each round's export instead
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true
+
+use_peft: false
+
+# --- Tokens ---
+pad_token: <unk>

@@ -1,0 +1,199 @@
+"""Clip table -> the datasets of one run: SFT conversations, the RL prompt pool and the frozen eval sets, as JSONL.
+
+Every prompt and target is checked against `mtx.fmt` before it is written, so a build made with another text format
+fails here instead of training on it. Train clips of a hashed share of pieces go to the RL pool instead of SFT.
+Run: PYTHONPATH=scripts/music_transcription python -m mtx.train.convert --build_dir <clips/build> --out_dir <dir>
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from collections import Counter, defaultdict
+from collections.abc import Iterator
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import pyarrow.parquet as pq
+
+from mtx import fmt
+
+CLIP_COLUMNS = (
+    "clip_id",
+    "source",
+    "kind",
+    "piece_id",
+    "split",
+    "license",
+    "n_frames",
+    "features_version",
+    "prompt",
+    "target",
+    "prompt_tokens",
+    "target_tokens",
+)
+SPLITS = ("train", "val", "test")
+EVAL_SETS_FILE = "eval_sets.json"
+SFT_FILE = "sft.jsonl"
+RL_PROMPTS_FILE = "rl_prompts.jsonl"
+EVAL_DIR = "eval"
+MANIFEST_FILE = "manifest.json"
+
+
+@dataclass(frozen=True, slots=True)
+class Filters:
+    max_prompt_tokens: int  # SFT and RL rows only; eval sets keep every clip
+    max_target_tokens: int
+    rl_fraction: float  # share of train pieces held out of SFT for RL prompts
+
+
+def iter_clips(build_dir: Path, split: str) -> Iterator[dict]:
+    """Rows of one split, shard by shard, without the audio. A split with no directory yields nothing."""
+    for shard in sorted((build_dir / split).glob("part-*.parquet")):
+        for batch in pq.ParquetFile(shard).iter_batches(columns=list(CLIP_COLUMNS)):
+            yield from batch.to_pylist()
+
+
+def validate_clip(clip: dict) -> str:
+    """The clip's `<frames>` body; raises ValueError when its prompt or target is not what `mtx.fmt` builds now."""
+    cid = clip["clip_id"]
+    if clip["features_version"] != fmt.FORMAT_VERSION:
+        raise ValueError(
+            f"{cid}: features_version {clip['features_version']!r}, this code reads {fmt.FORMAT_VERSION!r}"
+        )
+    frames_text = fmt.encode_frames(fmt.frames_from_prompt(clip["prompt"]))
+    if fmt.build_prompt(frames_text, clip["n_frames"]) != clip["prompt"]:
+        raise ValueError(f"{cid}: the prompt differs from fmt.build_prompt of its own frames; rebuild the clips")
+    parsed = fmt.decode_notes(clip["target"], clip["n_frames"])
+    if parsed.n_bad_lines or fmt.encode_notes(parsed.notes) != clip["target"]:
+        raise ValueError(f"{cid}: the target is not fmt.encode_notes output for {clip['n_frames']} frames")
+    return frames_text
+
+
+def build_sft_row(clip: dict, frames_text: str) -> dict:
+    return {"messages": fmt.build_messages(frames_text, clip["n_frames"], clip["target"])}
+
+
+def build_prompt_row(clip: dict, frames_text: str) -> dict:
+    """A row the sampler and the eval read: the chat prompt plus what the scorer needs."""
+    return {
+        "id": clip["clip_id"],
+        "source": clip["source"],
+        "kind": clip["kind"],
+        "n_frames": clip["n_frames"],
+        "prompt": fmt.build_messages(frames_text, clip["n_frames"]),
+        "target": clip["target"],
+    }
+
+
+def is_rl_piece(piece_id: str, fraction: float) -> bool:
+    """Stable across runs and machines, so a piece and all its clips land on one side."""
+    digest = hashlib.sha256(piece_id.encode()).digest()
+    return int.from_bytes(digest[:8], "big") / 2**64 < fraction
+
+
+def load_eval_sets(path: Path) -> dict[str, list[str]]:
+    """`{set name: [clip_id, ...]}`; raises on any other shape."""
+    sets = json.loads(path.read_text())
+    if not isinstance(sets, dict) or not all(
+        isinstance(ids, list) and all(isinstance(i, str) for i in ids) for ids in sets.values()
+    ):
+        raise ValueError(f"{path} must map each eval set name to a list of clip ids")
+    return sets
+
+
+def _is_within_budget(clip: dict, filters: Filters) -> bool:
+    return clip["prompt_tokens"] <= filters.max_prompt_tokens and clip["target_tokens"] <= filters.max_target_tokens
+
+
+def _write_jsonl_line(f, row: dict) -> None:
+    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def convert_build(build_dir: Path, out_dir: Path, filters: Filters) -> dict:
+    """Write `sft.jsonl`, `rl_prompts.jsonl`, `eval/<set>.jsonl`, then `manifest.json`, which marks a finished run.
+
+    Raises ValueError when an eval clip sits in the train split, an eval id is missing from the build, or a clip
+    fails `validate_clip`. Returns the manifest.
+    """
+    eval_sets = load_eval_sets(build_dir / EVAL_SETS_FILE)
+    wanted = {cid for ids in eval_sets.values() for cid in ids}
+    counts: dict[str, Counter] = defaultdict(Counter)
+    eval_rows = {}
+    (out_dir / EVAL_DIR).mkdir(parents=True, exist_ok=True)
+    (out_dir / MANIFEST_FILE).unlink(missing_ok=True)
+    with (out_dir / SFT_FILE).open("w") as sft, (out_dir / RL_PROMPTS_FILE).open("w") as rl:
+        for split in SPLITS:
+            for clip in iter_clips(build_dir, split):
+                if clip["split"] != split:
+                    raise ValueError(f"{clip['clip_id']}: split column {clip['split']!r} in the {split}/ shards")
+                in_eval = clip["clip_id"] in wanted
+                if split == "train" and in_eval:
+                    raise ValueError(f"{clip['clip_id']} is both an eval clip and a train clip")
+                if split != "train" and not in_eval:
+                    continue
+                frames_text = validate_clip(clip)
+                if in_eval:
+                    eval_rows[clip["clip_id"]] = build_prompt_row(clip, frames_text)
+                elif not _is_within_budget(clip, filters):
+                    counts["dropped_over_budget"][clip["source"]] += 1
+                elif is_rl_piece(clip["piece_id"], filters.rl_fraction):
+                    _write_jsonl_line(rl, build_prompt_row(clip, frames_text))
+                    counts["rl"][clip["source"]] += 1
+                else:
+                    _write_jsonl_line(sft, build_sft_row(clip, frames_text))
+                    counts["sft"][clip["source"]] += 1
+    missing = sorted(wanted - eval_rows.keys())
+    if missing:
+        raise ValueError(f"{len(missing)} eval clip ids are not in {build_dir}'s val/test shards, e.g. {missing[:3]}")
+    if not counts["sft"]:
+        raise ValueError(f"no SFT rows from {build_dir}: its train split is empty or every clip is over budget")
+
+    eval_counts = {}
+    for name, ids in eval_sets.items():
+        with (out_dir / EVAL_DIR / f"{name}.jsonl").open("w") as f:
+            for cid in ids:
+                _write_jsonl_line(f, eval_rows[cid])
+        eval_counts[name] = dict(Counter(eval_rows[cid]["source"] for cid in ids))
+    manifest = {
+        "format_version": fmt.FORMAT_VERSION,
+        "build": build_dir.name,
+        "filters": asdict(filters),
+        "counts": {name: dict(c) for name, c in counts.items()},
+        "eval_sets": eval_counts,
+    }
+    (out_dir / MANIFEST_FILE).write_text(json.dumps(manifest, indent=2) + "\n")
+    return manifest
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--build_dir", type=Path, required=True, help="A clip build: <split>/part-*.parquet shards.")
+    parser.add_argument("--out_dir", type=Path, required=True, help="Directory the JSONL datasets are written to.")
+    parser.add_argument(
+        "--max_prompt_tokens",
+        type=int,
+        default=7168,
+        help="Longest prompt kept for SFT and RL, in Nemotron tokens (default: %(default)s).",
+    )
+    parser.add_argument(
+        "--max_target_tokens",
+        type=int,
+        default=2048,
+        help="Longest target kept for SFT and RL; also the sampler's answer budget (default: %(default)s).",
+    )
+    parser.add_argument(
+        "--rl_fraction",
+        type=float,
+        default=0.05,
+        help="Share of train pieces whose clips form the RL prompt pool instead of SFT rows (default: %(default)s).",
+    )
+    args = parser.parse_args()
+    filters = Filters(args.max_prompt_tokens, args.max_target_tokens, args.rl_fraction)
+    manifest = convert_build(args.build_dir, args.out_dir, filters)
+    print(json.dumps(manifest, indent=2))
+
+
+if __name__ == "__main__":
+    main()

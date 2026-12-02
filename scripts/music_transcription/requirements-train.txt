@@ -1,0 +1,9 @@
+# Host-side tools of the training side: the launchers (launch/), the tests (tests/train/) and a local convert.
+# Nothing here is installed into the images; the code that runs there uses what they ship.
+huggingface_hub>=2.4,<3  # run_job, Volume, sync_job_volume
+modal>=1.6,<2
+pyarrow>=24
+pyyaml>=6
+pytest>=8
+numpy>=2  # tests/test_fmt_score.py
+mir_eval>=0.8  # tests/test_fmt_score.py
