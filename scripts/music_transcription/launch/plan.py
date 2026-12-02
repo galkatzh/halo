@@ -85,6 +85,21 @@ TIERS = {
         eval_limit=32,
         keep_tied_groups=True,
     ),
+    # Two GPUs, about half an hour: LoRA SFT of the full model at ep2 on ~5k clips, then its eval. Whether the
+    # model learns the task, and the step time a full run is sized by, for a quarter of an 8-GPU node's price.
+    "probe": Tier(
+        gpus=2,
+        eval_sets=("eval-mini",),
+        sft_recipe=SFT_RECIPE,
+        tp=1,
+        sft_overrides=(
+            "expert_parallel_size=2",
+            "gradient_accumulation_steps=4",
+            "max_steps=150",
+            "save_steps=150",
+            "eval_strategy=no",
+        ),
+    ),
     # One 8-GPU node, the full model, a handful of steps per stage.
     "tier2": Tier(
         gpus=8,
