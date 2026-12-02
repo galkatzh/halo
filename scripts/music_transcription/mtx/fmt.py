@@ -1,0 +1,187 @@
+"""The prompt and answer text formats of music transcription: the one definition every stage uses.
+
+The model reads a spectrogram reduced to per-frame peaks, as text, and answers with note events, as text.
+Both directions live here so the data builder, the reward and the eval parse exactly the same way.
+Standard library only: this module runs inside the Halo image, which installs nothing extra.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+
+FORMAT_VERSION = "cqtpk-v1"
+FPS = 25  # frames per second: hop of 40 ms
+MIDI_MIN, MIDI_MAX = 21, 108  # A0..C8, the piano range
+LEVEL_MIN, LEVEL_MAX = 1, 9
+EMPTY_ANSWER = "none"
+
+PROMPT_TEMPLATE = """Transcribe the music below into notes.
+
+The input is a constant-Q spectrogram reduced to its strongest peaks: {fps} frames per second ({frame_ms} ms per frame), {n_frames} frames in total, numbered from 0. Each line is `frame| pitch:level ...`, where pitch is a MIDI number ({midi_min}-{midi_max}), level is loudness from {level_min} (quiet) to {level_max} (loudest in the clip), and `+` marks a sudden rise in energy at that pitch. Frames with no peaks are left out. Peaks include overtones, reverb, effects and noise, not only the notes that were played.
+
+Answer with one note per line as `onset pitch offset`: the frame where the note starts, its MIDI pitch, and the frame where it ends (offset > onset, at most {n_frames}). Sort by onset, then pitch. Leave out notes that started before frame 0. Write nothing else. If no note starts in the clip, answer `{empty}`.
+
+<frames>
+{frames}
+</frames>"""
+
+
+@dataclass(frozen=True, slots=True)
+class Peak:
+    pitch: int  # MIDI number, MIDI_MIN..MIDI_MAX
+    level: int  # LEVEL_MIN..LEVEL_MAX
+    onset: bool  # sudden energy rise at this pitch in this frame
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class Note:
+    onset: int  # frame index, >= 0
+    pitch: int  # MIDI number
+    offset: int  # frame index, > onset
+
+
+@dataclass(frozen=True, slots=True)
+class ParsedNotes:
+    notes: list[Note]
+    n_lines: int  # non-blank answer lines
+    n_bad_lines: int  # lines that did not parse or broke a rule
+    ok: bool  # the answer is usable: at least one note, or exactly the empty answer
+
+
+def build_prompt(frames_text: str, n_frames: int) -> str:
+    """The user message for one clip. The same text goes to the base model and the trained one."""
+    return PROMPT_TEMPLATE.format(
+        fps=FPS,
+        frame_ms=1000 // FPS,
+        n_frames=n_frames,
+        midi_min=MIDI_MIN,
+        midi_max=MIDI_MAX,
+        level_min=LEVEL_MIN,
+        level_max=LEVEL_MAX,
+        empty=EMPTY_ANSWER,
+        frames=frames_text,
+    )
+
+
+def build_messages(frames_text: str, n_frames: int, target: str | None = None) -> list[dict[str, str]]:
+    """Chat messages for one clip; with `target`, the assistant turn an SFT row trains on."""
+    messages = [{"role": "user", "content": build_prompt(frames_text, n_frames)}]
+    if target is not None:
+        messages.append({"role": "assistant", "content": target})
+    return messages
+
+
+def encode_frames(frames: Mapping[int, Iterable[Peak]]) -> str:
+    """`{frame: peaks}` -> the `<frames>` body. Frames with no peaks are left out; peaks sorted by pitch."""
+    lines = []
+    for t in sorted(frames):
+        peaks = sorted(frames[t], key=lambda p: p.pitch)
+        if not peaks:
+            continue
+        for p in peaks:
+            _validate_peak(p)
+        cells = " ".join(f"{p.pitch}:{p.level}{'+' if p.onset else ''}" for p in peaks)
+        lines.append(f"{t}| {cells}")
+    return "\n".join(lines)
+
+
+_FRAME_LINE = re.compile(r"^(\d+)\|((?: \d+:\d\+?)+)$")
+_PEAK = re.compile(r"(\d+):(\d)(\+?)")
+
+
+def decode_frames(text: str) -> dict[int, list[Peak]]:
+    """Inverse of `encode_frames`. Raises ValueError on a malformed line: the input is ours, not the model's."""
+    frames: dict[int, list[Peak]] = {}
+    for line in text.strip().splitlines():
+        m = _FRAME_LINE.match(line)
+        if m is None:
+            raise ValueError(f"malformed frame line: {line!r}")
+        peaks = [Peak(int(p), int(lv), plus == "+") for p, lv, plus in _PEAK.findall(m.group(2))]
+        for p in peaks:
+            _validate_peak(p)
+        frames[int(m.group(1))] = peaks
+    return frames
+
+
+def frames_from_prompt(prompt: str) -> dict[int, list[Peak]]:
+    """The peaks inside a prompt built by `build_prompt`."""
+    start, end = prompt.index("<frames>\n") + len("<frames>\n"), prompt.rindex("\n</frames>")
+    return decode_frames(prompt[start:end])
+
+
+def encode_notes(notes: Iterable[Note]) -> str:
+    """Notes -> the answer text: sorted, exact duplicates dropped, `none` when empty."""
+    unique = sorted(set(notes))
+    for n in unique:
+        _validate_note(n)
+    if not unique:
+        return EMPTY_ANSWER
+    return "\n".join(f"{n.onset} {n.pitch} {n.offset}" for n in unique)
+
+
+_NOTE_LINE = re.compile(r"^\s*(\d+)\s+(\d+)\s+(\d+)\s*$")
+_THINK_END = "</think>"
+
+
+def decode_notes(text: str, n_frames: int | None = None) -> ParsedNotes:
+    """Parse a model's answer leniently: skip blank lines, a reasoning block and code fences; count bad lines.
+
+    A line is bad if it is not three integers, the pitch is outside MIDI_MIN..MIDI_MAX, offset <= onset, or
+    (given `n_frames`) onset >= n_frames or offset > n_frames. Bad lines are dropped, never repaired.
+    """
+    if _THINK_END in text:
+        text = text.rsplit(_THINK_END, 1)[1]
+    lines = [ln for ln in text.strip().splitlines() if ln.strip() and not ln.strip().startswith("```")]
+    if len(lines) == 1 and lines[0].strip().lower() == EMPTY_ANSWER:
+        return ParsedNotes([], 1, 0, True)
+    notes, bad = set(), 0
+    for line in lines:
+        m = _NOTE_LINE.match(line)
+        if m is None:
+            bad += 1
+            continue
+        onset, pitch, offset = map(int, m.groups())
+        in_range = MIDI_MIN <= pitch <= MIDI_MAX and offset > onset
+        if n_frames is not None:
+            in_range = in_range and onset < n_frames and offset <= n_frames
+        if not in_range:
+            bad += 1
+            continue
+        notes.add(Note(onset, pitch, offset))
+    return ParsedNotes(sorted(notes), len(lines), bad, bool(notes))
+
+
+def notes_from_seconds(events: Iterable[tuple[float, float, int]], window_start_s: float, n_frames: int) -> list[Note]:
+    """Absolute `(onset_s, offset_s, midi_pitch)` events -> the target notes of one window.
+
+    Keeps notes whose onset falls inside the window and whose pitch is in range; offsets are clipped to the
+    window and kept at least one frame after the onset. Notes that started before the window are left out.
+    """
+    out = set()
+    for onset_s, offset_s, pitch in events:
+        if not MIDI_MIN <= pitch <= MIDI_MAX:
+            continue
+        onset = round((onset_s - window_start_s) * FPS)
+        if onset < 0 or onset >= n_frames:
+            continue
+        offset = min(n_frames, max(onset + 1, round((offset_s - window_start_s) * FPS)))
+        out.add(Note(onset, int(pitch), offset))
+    # Two events of one pitch that start in one frame are one note: keep the longer.
+    longest: dict[tuple[int, int], Note] = {}
+    for n in out:
+        key = (n.onset, n.pitch)
+        if key not in longest or n.offset > longest[key].offset:
+            longest[key] = n
+    return sorted(longest.values())
+
+
+def _validate_peak(p: Peak) -> None:
+    if not (MIDI_MIN <= p.pitch <= MIDI_MAX and LEVEL_MIN <= p.level <= LEVEL_MAX):
+        raise ValueError(f"peak out of range: {p}")
+
+
+def _validate_note(n: Note) -> None:
+    if not (MIDI_MIN <= n.pitch <= MIDI_MAX and 0 <= n.onset < n.offset):
+        raise ValueError(f"note out of range: {n}")
