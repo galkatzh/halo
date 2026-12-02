@@ -24,9 +24,9 @@ import numpy as np
 import pyarrow.parquet as pq
 
 from mtx.data.alignment import load_rows, score_rows
-from mtx.data.feature_sweep import PROMPT_BUDGET, TARGET_BUDGET
 from mtx.data.overlap import build_fingerprint, build_report, iter_rows
 from mtx.data.seeding import resolve_seed
+from mtx.data.tokens import PROMPT_BUDGET, TARGET_BUDGET
 
 SUMMARY_COLUMNS = [
     "clip_id",

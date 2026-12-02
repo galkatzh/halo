@@ -1,8 +1,10 @@
 """The audio -> text front end: CQT peaks per 40 ms frame, written with `fmt.encode_frames`.
 
 Peaks and levels come from a selective constant-Q transform (3 bins per semitone, max-pooled to 88 semitones);
-the onset cue comes from a second, short-window transform (1 bin per semitone) whose rises land on the onset
+the onset cue comes from a second, short-window transform (1 bin per semitone) whose rises land near the onset
 frame even for bass notes, where the long windows of the selective transform smear energy several frames early.
+Centred on the pitch frames (`onset_shift_hops=0`, as train-v1 was built), a rise registers on the frame after an
+onset that falls past a frame's centre; centring the onset frames half a hop later puts it on the nearest frame.
 """
 
 from __future__ import annotations
@@ -35,6 +37,7 @@ class FeatureConfig:
     floor_db: float = -40.0
     onset_rise_db: float = 6.0
     onset_lookback: int = 1
+    onset_shift_hops: float = 0.0  # onset frame t is centred this many hops after pitch frame t
 
     @property
     def hop(self) -> int:
@@ -64,6 +67,7 @@ def build_spectrograms(
     Frame t is centred on sample t * hop, so it lines up with `fmt.notes_from_seconds`'s rounding of onsets.
     """
     k = cfg.bins_per_semitone
+    shift = int(round(cfg.onset_shift_hops * cfg.hop))
     with warnings.catch_warnings():
         # librosa warns that the lowest CQT filters are longer than a short clip; zero padding is the intent.
         warnings.filterwarnings("ignore", message=".*n_fft.*too large.*")
@@ -77,7 +81,7 @@ def build_spectrograms(
             filter_scale=cfg.pitch_filter_scale,
         )
         onset = librosa.vqt(
-            audio,
+            np.pad(audio[shift:], (0, shift)),
             sr=cfg.sample_rate,
             hop_length=cfg.hop,
             fmin=_A0_HZ,

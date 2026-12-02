@@ -9,6 +9,9 @@ from huggingface_hub import hf_hub_download
 from tokenizers import Tokenizer
 
 TOKENIZER_REPO = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
+# What a build should keep about 95% of its clips within.
+PROMPT_BUDGET = 6000
+TARGET_BUDGET = 1500
 
 
 def load_tokenizer(source: str = TOKENIZER_REPO) -> Tokenizer:

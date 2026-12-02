@@ -7,6 +7,7 @@ from mtx.data import build, feature_sweep
 from mtx.data.clips import BuildContext, ClipJob, build_clip
 from mtx.data.features import FEATURES
 from mtx.data.mix import load_mix
+from mtx.fmt import Note, Peak
 
 
 def _built_clip_with_drums(tmp_path, tokenizer) -> dict:
@@ -37,3 +38,18 @@ def test_sweep_matches_the_build_and_ignores_drums(tmp_path, tokenizer, tokenize
     assert small["prompt_tokens"] < full["prompt_tokens"]
     pitched = {**row, "notes": [n for n in row["notes"] if not n["is_drum"]]}
     assert feature_sweep.sweep_clip(pitched, [FEATURES], [row["duration_s"]]) == [full]
+
+
+def test_visibility_counts_cues_near_onsets_and_cues_away_from_them():
+    ref = [Note(10, 60, 20), Note(30, 64, 40)]
+    frames = {
+        10: [Peak(60, 5, False)],
+        11: [Peak(60, 5, True), Peak(72, 3, True)],  # 60 cued a frame late; 72 is a cued overtone
+        30: [Peak(64, 4, True)],
+    }
+    assert feature_sweep.measure_visibility(frames, ref) == {
+        "visible": 1.0,
+        "cued": 1.0,
+        "cued_exact": 0.5,
+        "cue_precision": 2 / 3,
+    }
