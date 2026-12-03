@@ -60,8 +60,11 @@ def resolve_flavor(gpu_flavor: str, gpus: int) -> str:
     return flavor
 
 
-def build_job_spec(call: StageCall, run_name: str, *, code: Volume, bucket: str, gpu_flavor: str) -> dict:
-    """`run_job` keyword arguments for one call, without the secrets."""
+def build_job_spec(
+    call: StageCall, run_name: str, *, code: Volume, bucket: str, gpu_flavor: str, max_hours: float | None = None
+) -> dict:
+    """`run_job` keyword arguments for one call, without the secrets; `max_hours` caps the stage's own timeout."""
+    hours = call.timeout_hours if max_hours is None else min(call.timeout_hours, max_hours)
     return {
         "image": IMAGES[call.image],
         "command": ["python3", "-m", "launch.stages", *call.argv(f"{OUTPUTS}/runs/{run_name}")],
@@ -72,7 +75,7 @@ def build_job_spec(call: StageCall, run_name: str, *, code: Volume, bucket: str,
             "HF_HOME": f"{OUTPUTS}/hf",
         },
         "flavor": resolve_flavor(gpu_flavor, call.gpus),
-        "timeout": f"{call.timeout_hours}h",
+        "timeout": f"{hours:g}h",
         "name": f"mtx-{run_name}-{call.stage}",
         "labels": {"mtx-run": run_name, "mtx-stage": call.stage},
         "volumes": [code, Volume(type="bucket", source=bucket, mount_path=OUTPUTS, read_only=False)],
@@ -118,6 +121,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--bucket", required=True, help="Storage Bucket for runs and caches: <namespace>/<name>.")
     parser.add_argument("--run_name", required=True, help="The run's directory under /outputs/runs in the bucket.")
     parser.add_argument("--gpu_flavor", default="h200", help="GPU flavor family; x<N> is appended per stage.")
+    parser.add_argument(
+        "--max_hours", type=float, help="Cap every job's timeout, in hours: a hung job bills until it."
+    )
     parser.add_argument("--dry_run", action="store_true", help="Print the job specs, submit nothing.")
     add_run_args(parser)
     return parser.parse_args(argv)
@@ -128,7 +134,7 @@ def main(argv: list[str] | None = None) -> None:
     runs = build_runs_from_args(args, REPO_ROOT)
     if args.dry_run:
         code = Volume(type="bucket", source=DRY_RUN_CODE_SOURCE, mount_path=IMAGE_CODE_ROOT, read_only=True)
-        spec_args = {"code": code, "bucket": args.bucket, "gpu_flavor": args.gpu_flavor}
+        spec_args = {"code": code, "bucket": args.bucket, "gpu_flavor": args.gpu_flavor, "max_hours": args.max_hours}
         for run_name, steps in runs:
             run_pipeline(steps, partial(print_spec, run_name=run_name, spec_args=spec_args), lambda _: None)
         return
@@ -137,7 +143,7 @@ def main(argv: list[str] | None = None) -> None:
         raise RuntimeError("no Hugging Face token: run `hf auth login` or export HF_TOKEN")
     with tempfile.TemporaryDirectory() as tmp:
         code = sync_job_volume(stage_code(Path(tmp)), IMAGE_CODE_ROOT, remote_name=f"mtx-code-{args.run_name}")
-    spec_args = {"code": code, "bucket": args.bucket, "gpu_flavor": args.gpu_flavor}
+    spec_args = {"code": code, "bucket": args.bucket, "gpu_flavor": args.gpu_flavor, "max_hours": args.max_hours}
     with ThreadPoolExecutor(max_workers=len(runs)) as pool:
         futures = [
             pool.submit(

@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -193,6 +194,8 @@ def test_hf_jobs_flavors_and_specs():
         "2",
     ]
     assert spec["flavor"] == "h200x8" and spec["timeout"] == "8h"
+    capped = partial(hf_jobs.build_job_spec, call, "r", code=code, bucket="ns/runs", gpu_flavor="h200")
+    assert capped(max_hours=1.25)["timeout"] == "1.25h" and capped(max_hours=30)["timeout"] == "8h"
     assert spec["volumes"][1] == Volume(type="bucket", source="ns/runs", mount_path="/outputs", read_only=False)
 
 
