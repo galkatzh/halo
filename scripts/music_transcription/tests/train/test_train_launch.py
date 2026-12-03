@@ -225,6 +225,14 @@ def test_rounds_extends_a_tier_and_its_last_evals_follow_the_last_round():
         build_runs("r", "probe", DataSource(build_dir="/b"), None, REPO_ROOT, rounds=2)
 
 
+def test_temperature_reaches_every_sample_stage_of_the_tier():
+    ((_, steps),) = build_runs("r", "rl", DataSource(build_dir="/b"), None, REPO_ROOT, rounds=2, temperature=0.7)
+    samples = [c.args for c in _calls(steps) if c.stage == "sample"]
+    assert [a[a.index("--temperature") + 1] for a in samples] == ["0.7", "0.7"]
+    with pytest.raises(ValueError, match="samples nothing"):
+        build_runs("r", "rl", DataSource(build_dir="/b"), None, REPO_ROOT, temperature=0)
+
+
 def _bucket(tmp_path: Path) -> tuple[Path, Path, float]:
     """A mount with an old file, a link, and two files a stage wrote: (mount, run dir, stage start)."""
     mount, run = tmp_path / "outputs", tmp_path / "outputs" / "runs" / "r"
