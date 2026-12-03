@@ -100,6 +100,15 @@ TIERS = {
             "eval_strategy=no",
         ),
     ),
+    # Two GPUs, about two and a half hours: one SFT epoch at the 8-GPU recipe's batch (64 packs a step, through
+    # accumulation), then its evals; the RL rounds start from it later.
+    "sft": Tier(
+        gpus=2,
+        eval_sets=("eval-mini", "eval-full"),
+        sft_recipe=SFT_RECIPE,
+        tp=1,
+        sft_overrides=("expert_parallel_size=2", "gradient_accumulation_steps=32"),
+    ),
     # One 8-GPU node, the full model, a handful of steps per stage.
     "tier2": Tier(
         gpus=8,
