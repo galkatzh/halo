@@ -30,6 +30,7 @@ from huggingface_hub import (
     sync_job_volume,
     wait_for_job,
 )
+from mtx.rl.rounds import DONE_FILE, RunLayout
 
 from launch.bucket_uploads import BUCKET_ENV, MOUNT_ENV
 from launch.plan import (
@@ -105,10 +106,23 @@ def stage_code(destination: Path) -> Path:
     return destination
 
 
-def check_private_storage(runs: list[tuple[str, list[list[StageCall]]]], *, used_gb: float, quota_gb: float) -> None:
-    """Raise unless the namespace's private storage holds one more checkpoint per training stage of `runs`: the Hub
+def find_done_file(run_name: str, call: StageCall) -> str:
+    """The bucket path of a training call's done.json."""
+    layout = RunLayout(Path("runs") / run_name)
+    stage_dir = layout.sft if call.stage == "sft" else layout.grpo(int(call.args[call.args.index("--round") + 1]))
+    return (stage_dir / DONE_FILE).as_posix()
+
+
+def list_pending_trainings(runs: list[tuple[str, list[list[StageCall]]]], finished: set[str]) -> list[str]:
+    """Done-file paths of the training calls of `runs` that have not finished (`finished` holds those that have)."""
+    calls = [(name, call) for name, steps in runs for step in steps for call in step if call.stage in TRAINING_STAGES]
+    return [path for name, call in calls if (path := find_done_file(name, call)) not in finished]
+
+
+def check_private_storage(pending_trainings: int, *, used_gb: float, quota_gb: float) -> None:
+    """Raise unless the namespace's private storage holds one more checkpoint per pending training stage: the Hub
     refuses a bucket write past the quota, and a training job that cannot publish its checkpoint loses it."""
-    trainings = sum(call.stage in TRAINING_STAGES for _, steps in runs for step in steps for call in step)
+    trainings = pending_trainings
     need_gb = trainings * CHECKPOINT_GB
     if used_gb + need_gb > quota_gb:
         raise RuntimeError(
@@ -173,8 +187,18 @@ def main(argv: list[str] | None = None) -> None:
     token = get_token()
     if not token:
         raise RuntimeError("no Hugging Face token: run `hf auth login` or export HF_TOKEN")
+    api = HfApi()
+    wanted = [
+        find_done_file(name, call)
+        for name, steps in runs
+        for step in steps
+        for call in step
+        if call.stage in TRAINING_STAGES
+    ]
+    finished = {f.path for f in api.get_bucket_paths_info(args.bucket, wanted)} if wanted else set()
+    pending = list_pending_trainings(runs, finished)
     used_gb = measure_private_buckets_gb(args.bucket.split("/")[0])
-    check_private_storage(runs, used_gb=used_gb, quota_gb=args.private_storage_gb)
+    check_private_storage(len(pending), used_gb=used_gb, quota_gb=args.private_storage_gb)
     with tempfile.TemporaryDirectory() as tmp:
         code = sync_job_volume(stage_code(Path(tmp)), IMAGE_CODE_ROOT, remote_name=f"mtx-code-{args.run_name}")
     spec_args = {"code": code, "bucket": args.bucket, "gpu_flavor": args.gpu_flavor, "max_hours": args.max_hours}

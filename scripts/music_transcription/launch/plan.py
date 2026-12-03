@@ -31,6 +31,7 @@ STAGE_IMAGE = {
     "grpo": "halo",
     "push-model": "halo",
     "pull-model": "halo",
+    "publish-model": "halo",
     "heuristic": "halo",
     "check-recipes": "halo",
     "sample": "vllm",
@@ -46,6 +47,7 @@ CPU_STAGE_TIMEOUT_HOURS = 2
 SFT_RECIPE = "examples/sft/nemotron_h/music-transcription-lightning-ep8-lora.yaml"
 SFT_CUT_RECIPE = "examples/sft/nemotron_h/music-transcription-lightning-cut9-ep2-lora-smoke.yaml"
 GRPO_RECIPE = "examples/grpo/offline/nemotron_h/music-transcription-lightning-ep8-grpo.yaml"
+GRPO_LORA_RECIPE = "examples/grpo/offline/nemotron_h/music-transcription-lightning-ep8-grpo-lora.yaml"
 
 T = TypeVar("T")  # a platform's handle on a started stage
 
@@ -108,6 +110,21 @@ TIERS = {
         sft_recipe=SFT_RECIPE,
         tp=1,
         sft_overrides=("expert_parallel_size=2", "gradient_accumulation_steps=32"),
+    ),
+    # Two GPUs: the `sft` tier, then one round of LoRA GRPO (1024 prompts x 8, 64 completions a step through
+    # accumulation), the round's evals and the base model's. A run of the `sft` tier resumes into it.
+    "rl": Tier(
+        gpus=2,
+        eval_sets=("eval-mini", "eval-full"),
+        sft_recipe=SFT_RECIPE,
+        grpo_recipe=GRPO_LORA_RECIPE,
+        rounds=1,
+        prompts_per_round=1024,
+        k=8,
+        tp=1,
+        sft_overrides=("expert_parallel_size=2", "gradient_accumulation_steps=32"),
+        grpo_overrides=("expert_parallel_size=2", "gradient_accumulation_steps=32"),
+        eval_base=True,
     ),
     # One 8-GPU node, the full model, a handful of steps per stage.
     "tier2": Tier(

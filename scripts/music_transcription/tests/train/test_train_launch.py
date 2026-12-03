@@ -8,12 +8,13 @@ import os
 import shutil
 import subprocess
 import sys
+from fnmatch import fnmatch
 from functools import partial
 from pathlib import Path
 
 import pytest
 import yaml
-from huggingface_hub import BucketFile, Volume
+from huggingface_hub import BucketFile, RepoFile, Volume
 from launch import bucket_uploads, docker_run, hf_jobs, stages
 from launch.plan import (
     STAGE_IMAGE,
@@ -203,14 +204,14 @@ def test_hf_jobs_flavors_and_specs():
 
 
 def test_hf_jobs_refuse_a_run_whose_checkpoints_overflow_private_storage():
-    sft = [("r", [[StageCall("convert", (), 0)], [StageCall("sft", (), 2)], [StageCall("eval", (), 2)]])]
-    hf_jobs.check_private_storage(sft, used_gb=0.5, quota_gb=100)
+    hf_jobs.check_private_storage(1, used_gb=0.5, quota_gb=100)
     with pytest.raises(RuntimeError, match="1 training stages need about 70 GB"):
-        hf_jobs.check_private_storage(sft, used_gb=65.4, quota_gb=100)
+        hf_jobs.check_private_storage(1, used_gb=65.4, quota_gb=100)
+    hf_jobs.check_private_storage(0, used_gb=99, quota_gb=100)
     full = build_runs("r", "full", DataSource(build_dir="/b"), (), REPO_ROOT)
-    with pytest.raises(RuntimeError, match="5 training stages"):
-        hf_jobs.check_private_storage(full, used_gb=0, quota_gb=100)
-    hf_jobs.check_private_storage(full, used_gb=0, quota_gb=1000)
+    pending = hf_jobs.list_pending_trainings(full, finished=set())
+    assert pending == ["runs/r/sft/done.json", *(f"runs/r/rounds/round-0{i}/train/done.json" for i in range(1, 5))]
+    assert hf_jobs.list_pending_trainings(full, finished=set(pending[:2])) == pending[2:]
 
 
 def _bucket(tmp_path: Path) -> tuple[Path, Path, float]:
@@ -303,6 +304,70 @@ def test_a_lossy_publish_raises_naming_the_missing_file(monkeypatch: pytest.Monk
         (staging / "checkpoint-10" / f"model-0000{i}-of-00002.safetensors").write_bytes(b"w")
     with pytest.raises(RuntimeError, match=r"missing \['checkpoint-10/model-00001-of-00002.safetensors'\]"):
         bucket_uploads.publish_staging_dir(staging, mount / "runs" / "r" / "sft", api=api)
+
+
+class _DirRepo:
+    """A Hub model repo kept in a directory: upload_folder copies what the ignore patterns let through."""
+
+    def __init__(self, root: Path, lose: str | None = None) -> None:
+        self.root, self.lose = root, lose
+
+    def upload_folder(self, *, folder_path, repo_id, path_in_repo, ignore_patterns):
+        for path in Path(folder_path).rglob("*"):
+            rel = path.relative_to(folder_path).as_posix()
+            if path.is_file() and rel != self.lose and not any(fnmatch(rel, p) for p in ignore_patterns):
+                (self.root / repo_id / path_in_repo / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(path, self.root / repo_id / path_in_repo / rel)
+
+    def list_repo_tree(self, repo_id, *, path_in_repo, recursive):
+        base = self.root / repo_id
+        for path in sorted((base / path_in_repo).rglob("*")):
+            if path.is_file():
+                yield RepoFile(path=path.relative_to(base).as_posix(), size=path.stat().st_size, oid="", blobId="")
+
+
+def _finished_sft(run: Path) -> Path:
+    checkpoint = run / "sft" / "checkpoint-9"
+    checkpoint.mkdir(parents=True)
+    for name in ("config.json", "tokenizer.json", "tokenizer_config.json", "chat_template.jinja", "README.md"):
+        (checkpoint / name).write_text("{}")
+    (checkpoint / "trainer_state.json").write_text('{"log_history": []}')
+    (checkpoint / "model.safetensors").write_bytes(b"w" * 7)
+    (checkpoint / "resume_adapter").mkdir()
+    (checkpoint / "resume_adapter" / "adapter_model.safetensors").write_bytes(b"a")
+    save_done(run / "sft", {"checkpoint": str(checkpoint)})
+    return checkpoint
+
+
+def test_publish_model_moves_the_servable_files_to_the_repo_and_points_the_run_there(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    hub = _DirRepo(tmp_path / "hub")
+    monkeypatch.setattr(stages, "HfApi", lambda: hub)
+    checkpoint = _finished_sft(tmp_path / "run")
+    stages.main(["--run_dir", str(tmp_path / "run"), "publish-model", "--model", "sft", "--repo", "ns/m"])
+    held = sorted(p.relative_to(tmp_path / "hub").as_posix() for p in (tmp_path / "hub").rglob("*") if p.is_file())
+    assert held == [
+        f"ns/m/sft/{n}"
+        for n in ("chat_template.jinja", "config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json")
+    ]
+    assert load_done(tmp_path / "run" / "sft")["checkpoint"] == "hf://models/ns/m/sft"
+    assert not checkpoint.exists()
+    fetched = []
+    monkeypatch.setattr(stages, "snapshot_download", lambda repo, **kw: fetched.append((repo, kw)))
+    _, model = stages.resolve_model(RunLayout(tmp_path / "run"), "sft")
+    assert stages.fetch_checkpoint(model) == str(stages.HUB_CHECKPOINT_ROOT / "ns__m" / "sft")
+    assert fetched == [("ns/m", {"allow_patterns": ["sft/*"], "local_dir": stages.HUB_CHECKPOINT_ROOT / "ns__m"})]
+    assert stages.fetch_checkpoint("/outputs/runs/r/sft/checkpoint-9") == "/outputs/runs/r/sft/checkpoint-9"
+
+
+def test_publish_model_keeps_the_run_copy_when_the_repo_lacks_a_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    monkeypatch.setattr(stages, "HfApi", lambda: _DirRepo(tmp_path / "hub", lose="model.safetensors"))
+    checkpoint = _finished_sft(tmp_path / "run")
+    with pytest.raises(RuntimeError, match="model.safetensors"):
+        stages.main(["--run_dir", str(tmp_path / "run"), "publish-model", "--model", "sft", "--repo", "ns/m"])
+    assert load_done(tmp_path / "run" / "sft")["checkpoint"] == str(checkpoint)
+    assert (checkpoint / "model.safetensors").exists()
 
 
 def test_bucket_uploads_wait_until_every_written_file_lands_at_its_size(tmp_path: Path):

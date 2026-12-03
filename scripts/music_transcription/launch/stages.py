@@ -2,7 +2,7 @@
 
   PYTHONPATH=<repo>/scripts/music_transcription:$PYTHONPATH python3 -m launch.stages --run_dir <dir> <stage> [...]
 Stages: convert, pull-data, push-data, check-recipes (Halo image: pyarrow, Halo); sft, grpo (Halo image, torchrun
-from --halo_root); sample, eval (vLLM image); heuristic, push-model, pull-model (either). A finished stage leaves
+from --halo_root); sample, eval (vLLM image); heuristic, push-model, pull-model, publish-model (either). A finished stage leaves
 `done.json` (eval: `report.json`) and is skipped when run again; sft and grpo resume from their last complete
 checkpoint, sample and eval from the prompts already written. Hub repos are named by flag and must already exist.
 """
@@ -13,18 +13,26 @@ import argparse
 import json
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
+from fnmatch import fnmatch
 from pathlib import Path
 
 import yaml
-from huggingface_hub import HfApi, snapshot_download
+from huggingface_hub import HfApi, RepoFile, snapshot_download
 from mtx.evaluate.generation import load_jsonl
 from mtx.rl.rounds import RunLayout, load_done, resolve_policy, save_done, select_round_prompts
 from mtx.train.checkpoints import find_last_checkpoint, verify_servable
 
-from launch.bucket_uploads import open_staging_dir, publish_staging_dir, wait_for_job_uploads
+from launch.bucket_uploads import (
+    delete_bucket_dir,
+    open_staging_dir,
+    publish_staging_dir,
+    resolve_bucket_path,
+    wait_for_job_uploads,
+)
 
 CODE_ROOT = Path(__file__).resolve().parents[3]  # the checkout: examples/ and scripts/music_transcription/
 DATA_MANIFEST = "manifest.json"
@@ -35,7 +43,12 @@ ROUND_PROMPTS = "prompts.jsonl"
 CLIP_BUILD_PATTERNS = ["eval_sets.json", "*/part-*.parquet"]
 # What a policy upload carries: the servable checkpoint, not the resume adapter or a torn save.
 CHECKPOINT_UPLOAD_IGNORE = ["resume_adapter/*", "resume_adapter.json", "_*", "*.pt", "done.json"]
+# What a public upload leaves out besides: the model card and the training statistics, which stay with the run.
+PUBLIC_UPLOAD_IGNORE = [*CHECKPOINT_UPLOAD_IGNORE, "README.md", "trainer_state.json", "moe_expert_token_counts.json"]
 _ROUND_REF = re.compile(r"^round-(\d+)$")
+# A done.json checkpoint published to a public Hub repo, to free the bucket's private storage: hf://models/<repo>/<tag>.
+_HUB_CHECKPOINT = re.compile(r"^hf://models/([^/]+/[^/]+)/([^/]+)$")
+HUB_CHECKPOINT_ROOT = Path("/tmp/mtx-hub")  # on the job's own disk
 
 
 def run_command(command: list[str], *, cwd: Path | None = None) -> None:
@@ -53,6 +66,26 @@ def write_run_config(recipe: Path, path: Path, values: dict) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(config, sort_keys=False))
     return path
+
+
+def fetch_checkpoint(checkpoint: str) -> str:
+    """A done.json checkpoint as a path a stage loads: one published to the Hub is downloaded first."""
+    m = _HUB_CHECKPOINT.match(checkpoint)
+    if m is None:
+        return checkpoint
+    repo, tag = m.groups()
+    local = HUB_CHECKPOINT_ROOT / repo.replace("/", "__")
+    snapshot_download(repo, allow_patterns=[f"{tag}/*"], local_dir=local)
+    return str(local / tag)
+
+
+def resolve_stage_dir(layout: RunLayout, ref: str) -> tuple[str, Path]:
+    """`(tag, stage directory)` of `sft` or `round-<n>`."""
+    if ref == "sft":
+        return "sft", layout.sft
+    if m := _ROUND_REF.match(ref):
+        return f"round-{int(m.group(1)):02d}", layout.grpo(int(m.group(1)))
+    raise ValueError(f"--model must be sft or round-<n>, got {ref!r}")
 
 
 def resolve_model(layout: RunLayout, ref: str) -> tuple[str, str]:
@@ -149,7 +182,8 @@ def stage_sample(layout: RunLayout, args: argparse.Namespace) -> None:
     with (out / ROUND_PROMPTS).open("w") as f:
         for row in prompts:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    command = [sys.executable, "-m", "mtx.rl.sample", "--model", policy, "--prompts", str(out / ROUND_PROMPTS)]
+    command = [sys.executable, "-m", "mtx.rl.sample", "--model", fetch_checkpoint(policy)]
+    command += ["--prompts", str(out / ROUND_PROMPTS)]
     command += ["--output_dir", str(out), "--k", str(args.k), "--temperature", str(args.temperature)]
     # Unseeded: one seed for every request would give every prompt the same random draws.
     command += ["--gpus", args.gpus, "--tp", str(args.tp)]
@@ -167,7 +201,7 @@ def stage_grpo(layout: RunLayout, args: argparse.Namespace) -> None:
     rows = layout.samples(args.round) / "grpo.jsonl"
     if not load_done(layout.samples(args.round)):
         raise FileNotFoundError(f"round {args.round} has no finished samples in {rows.parent}: run sample first")
-    values = {"model_name_or_path": resolve_policy(layout, args.round), "dataset": [str(rows)]}
+    values = {"model_name_or_path": fetch_checkpoint(resolve_policy(layout, args.round)), "dataset": [str(rows)]}
     config_path = layout.configs / f"round-{args.round:02d}-grpo.yaml"
     run_training(args, "scripts/training/grpo/offline.py", CODE_ROOT / args.recipe, config_path, values, out)
 
@@ -178,6 +212,7 @@ def stage_eval(layout: RunLayout, args: argparse.Namespace) -> None:
     if (out / "report.json").exists():
         print(f"skip: {out} has its report", flush=True)
         return
+    model = model and fetch_checkpoint(model)
     command = [
         sys.executable,
         "-m",
@@ -197,6 +232,7 @@ def stage_eval(layout: RunLayout, args: argparse.Namespace) -> None:
 
 def stage_push_model(layout: RunLayout, args: argparse.Namespace) -> None:
     tag, checkpoint = resolve_model(layout, args.model)
+    checkpoint = fetch_checkpoint(checkpoint)
     verify_servable(Path(checkpoint))
     HfApi().upload_folder(
         folder_path=checkpoint,
@@ -209,16 +245,46 @@ def stage_push_model(layout: RunLayout, args: argparse.Namespace) -> None:
 
 def stage_pull_model(layout: RunLayout, args: argparse.Namespace) -> None:
     """Fetch a policy another platform pushed, and mark its stage finished here so later stages resolve it."""
-    if args.model == "sft":
-        tag, stage_dir = "sft", layout.sft
-    elif m := _ROUND_REF.match(args.model):
-        tag, stage_dir = f"round-{int(m.group(1)):02d}", layout.grpo(int(m.group(1)))
-    else:
-        raise ValueError(f"--model must be sft or round-<n>, got {args.model!r}")
+    tag, stage_dir = resolve_stage_dir(layout, args.model)
     local = layout.root / "hub" / args.repo.replace("/", "__")
     snapshot_download(args.repo, revision=args.revision, allow_patterns=[f"{tag}/*"], local_dir=local)
     verify_servable(local / tag)
     save_done(stage_dir, {"checkpoint": str(local / tag), "pulled_from": args.repo})
+
+
+def stage_publish_model(layout: RunLayout, args: argparse.Namespace) -> None:
+    """Move a policy of this run to a public Hub repo, to free private storage: upload its servable files (no model
+    card, no training statistics) under its tag, check that every one landed at its size, point done.json at the
+    repo, and delete the run's own copy. Later stages download it with `fetch_checkpoint`."""
+    tag, stage_dir = resolve_stage_dir(layout, args.model)
+    done = load_done(stage_dir)
+    if done is None:
+        raise FileNotFoundError(f"{args.model} has not finished: {stage_dir} holds no done.json")
+    if _HUB_CHECKPOINT.match(done["checkpoint"]):
+        print(f"skip: {args.model} is already at {done['checkpoint']}", flush=True)
+        return
+    checkpoint = Path(done["checkpoint"])
+    verify_servable(checkpoint)
+    api = HfApi()
+    api.upload_folder(
+        folder_path=checkpoint, repo_id=args.repo, path_in_repo=tag, ignore_patterns=PUBLIC_UPLOAD_IGNORE
+    )
+    files = {p.relative_to(checkpoint).as_posix(): p.stat().st_size for p in checkpoint.rglob("*") if p.is_file()}
+    wanted = {rel: size for rel, size in files.items() if not any(fnmatch(rel, pat) for pat in PUBLIC_UPLOAD_IGNORE)}
+    held = {
+        f.path.removeprefix(f"{tag}/"): f.size
+        for f in api.list_repo_tree(args.repo, path_in_repo=tag, recursive=True)
+        if isinstance(f, RepoFile)
+    }
+    if held != wanted:
+        different = sorted(k for k in wanted.keys() | held.keys() if wanted.get(k) != held.get(k))
+        raise RuntimeError(f"{args.repo}/{tag} does not hold {checkpoint} whole: {different[:5]}")
+    save_done(stage_dir, {**done, "checkpoint": f"hf://models/{args.repo}/{tag}", "published_from": str(checkpoint)})
+    if (found := resolve_bucket_path(checkpoint)) is not None:
+        delete_bucket_dir(*found, api=api)
+    else:
+        shutil.rmtree(checkpoint)
+    print(f"published {checkpoint} to {args.repo}/{tag} and deleted the run's copy", flush=True)
 
 
 STAGES = {
@@ -233,6 +299,7 @@ STAGES = {
     "heuristic": stage_eval,
     "push-model": stage_push_model,
     "pull-model": stage_pull_model,
+    "publish-model": stage_publish_model,
 }
 
 
@@ -290,6 +357,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--model", required=True, help="sft or round-<n>.")
     p.add_argument("--repo", required=True)
     p.add_argument("--revision")
+    p = sub.add_parser("publish-model", help="Move a policy to a public Hub repo, freeing the run's private copy.")
+    p.add_argument("--model", required=True, help="sft or round-<n>.")
+    p.add_argument("--repo", required=True)
     return parser
 
 

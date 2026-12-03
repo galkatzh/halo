@@ -144,3 +144,13 @@ def publish_staging_dir(staging: Path, target: Path, api: HfApi | None = None) -
     api.sync_bucket(str(staging), f"hf://buckets/{bucket}/{prefix}", delete=True)
     n = verify_bucket_mirror(staging, bucket, prefix, api)
     print(f"bucket mirror: {n} files of {staging} are in hf://buckets/{bucket}/{prefix}", flush=True)
+
+
+def delete_bucket_dir(bucket: str, prefix: str, api: HfApi | None = None) -> int:
+    """Delete every file under `prefix` in the bucket through the Hub API (the mount's own deletes are as lossy as
+    its renames); returns how many there were."""
+    api = api or HfApi()
+    paths = [f.path for f in api.list_bucket_tree(bucket, prefix, recursive=True) if isinstance(f, BucketFile)]
+    if paths:
+        api.batch_bucket_files(bucket, delete=paths)
+    return len(paths)
