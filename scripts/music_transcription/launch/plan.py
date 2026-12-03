@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TypeVar
 
@@ -285,10 +285,15 @@ def parse_sweep(spec: str | None) -> list[tuple[str, Overrides]]:
 
 
 def build_runs(
-    run_name: str, tier_name: str, data: DataSource, sweep: str | None, code_root: Path
+    run_name: str, tier_name: str, data: DataSource, sweep: str | None, code_root: Path, *, rounds: int | None = None
 ) -> list[tuple[str, list[list[StageCall]]]]:
-    """`(run name, steps)` of a tier, one run per sweep value; the first run alone does the baselines."""
+    """`(run name, steps)` of a tier, one run per sweep value; the first run alone does the baselines. `rounds`
+    replaces the tier's count of RL rounds."""
     tier = TIERS[tier_name]
+    if rounds is not None:
+        if tier.grpo_recipe is None or rounds < 1:
+            raise ValueError(f"--rounds {rounds}: {tier_name} runs no RL rounds, or the count is below 1")
+        tier = replace(tier, rounds=rounds)
     if tier.sft_recipe is None:
         if sweep:
             raise ValueError(f"{tier_name} trains nothing to sweep")
@@ -311,6 +316,7 @@ def add_run_args(parser: argparse.ArgumentParser) -> None:
     source.add_argument("--data_repo", help="A Hub dataset repo of converted data (launch.stages push-data).")
     tier.add_argument("--revision", help="Revision of the Hub repo.")
     tier.add_argument("--sweep", help="[sft:|grpo:]key=v1,v2: one run per value.")
+    tier.add_argument("--rounds", type=int, help="RL rounds, in place of the tier's own count.")
     stage = sub.add_parser("stage", help="One stage: the launch.stages arguments after the run directory.")
     stage.add_argument("--stage_gpus", type=int, default=8, help="GPUs the stage gets; 0 runs it on a CPU.")
     stage.add_argument("stage_args", nargs=argparse.REMAINDER, help="-- <stage> [stage flags]")
@@ -319,7 +325,7 @@ def add_run_args(parser: argparse.ArgumentParser) -> None:
 def build_runs_from_args(args: argparse.Namespace, code_root: Path) -> list[tuple[str, list[list[StageCall]]]]:
     if args.mode == "tier":
         data = DataSource(args.data_repo, args.build_repo, args.build_dir, args.revision)
-        return build_runs(args.run_name, args.tier, data, args.sweep, code_root)
+        return build_runs(args.run_name, args.tier, data, args.sweep, code_root, rounds=args.rounds)
     stage_args = args.stage_args[1:] if args.stage_args[:1] == ["--"] else args.stage_args
     if not stage_args:
         raise ValueError("stage needs the launch.stages arguments: stage -- <stage> [flags]")

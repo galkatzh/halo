@@ -214,6 +214,17 @@ def test_hf_jobs_refuse_a_run_whose_checkpoints_overflow_private_storage():
     assert hf_jobs.list_pending_trainings(full, finished=set(pending[:2])) == pending[2:]
 
 
+def test_rounds_extends_a_tier_and_its_last_evals_follow_the_last_round():
+    ((_, steps),) = build_runs("r", "rl", DataSource(build_dir="/b"), None, REPO_ROOT, rounds=2)
+    grpo = [c.args[c.args.index("--round") + 1] for c in _calls(steps) if c.stage == "grpo"]
+    assert grpo == ["1", "2"]
+    assert {c.args[1] for c in steps[-1]} == {"round-2"}
+    pending = hf_jobs.list_pending_trainings([("r", steps)], finished={"runs/r/sft/done.json"})
+    assert pending == ["runs/r/rounds/round-01/train/done.json", "runs/r/rounds/round-02/train/done.json"]
+    with pytest.raises(ValueError, match="runs no RL rounds"):
+        build_runs("r", "probe", DataSource(build_dir="/b"), None, REPO_ROOT, rounds=2)
+
+
 def _bucket(tmp_path: Path) -> tuple[Path, Path, float]:
     """A mount with an old file, a link, and two files a stage wrote: (mount, run dir, stage start)."""
     mount, run = tmp_path / "outputs", tmp_path / "outputs" / "runs" / "r"
