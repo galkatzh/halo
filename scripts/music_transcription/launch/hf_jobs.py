@@ -20,6 +20,7 @@ from functools import partial
 from pathlib import Path
 
 from huggingface_hub import (
+    HfApi,
     JobHardware,
     JobInfo,
     Volume,
@@ -51,6 +52,9 @@ FLAVORS = frozenset(h.value for h in JobHardware)
 # H200 is the Hopper flavor; the image follows the GPU.
 IMAGES = {"halo": HALO_IMAGES["hopper"], "vllm": VLLM_IMAGE}
 DRY_RUN_CODE_SOURCE = "<namespace>/jobs-artifacts (synced at submission)"
+TRAINING_STAGES = frozenset({"sft", "grpo"})
+CHECKPOINT_GB = 70  # a merged Lightning checkpoint with its resume adapter is 64.9 GB
+FREE_PRIVATE_STORAGE_GB = 100  # a free account's private storage; PRO has 1 TB
 
 
 def resolve_flavor(gpu_flavor: str, gpus: int) -> str:
@@ -101,6 +105,23 @@ def stage_code(destination: Path) -> Path:
     return destination
 
 
+def check_private_storage(runs: list[tuple[str, list[list[StageCall]]]], *, used_gb: float, quota_gb: float) -> None:
+    """Raise unless the namespace's private storage holds one more checkpoint per training stage of `runs`: the Hub
+    refuses a bucket write past the quota, and a training job that cannot publish its checkpoint loses it."""
+    trainings = sum(call.stage in TRAINING_STAGES for _, steps in runs for step in steps for call in step)
+    need_gb = trainings * CHECKPOINT_GB
+    if used_gb + need_gb > quota_gb:
+        raise RuntimeError(
+            f"{trainings} training stages need about {need_gb} GB of private storage, but {used_gb:.0f} of "
+            f"{quota_gb:g} GB are in use: delete old checkpoints from the bucket or raise --private_storage_gb"
+        )
+
+
+def measure_private_buckets_gb(namespace: str) -> float:
+    """What the namespace's private buckets hold, in GB (private repos count against the quota too: keep none)."""
+    return sum(b.size for b in HfApi().list_buckets(namespace=namespace) if b.private) / 1e9
+
+
 def wait_for_success(job: JobInfo) -> None:
     wait_for_job(job.id)
     status = inspect_job(job_id=job.id).status
@@ -129,6 +150,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--max_hours", type=float, help="Cap every job's timeout, in hours: a hung job bills until it."
     )
+    parser.add_argument(
+        "--private_storage_gb",
+        type=float,
+        default=FREE_PRIVATE_STORAGE_GB,
+        help="The namespace's private storage quota; each training stage needs room for one more checkpoint.",
+    )
     parser.add_argument("--dry_run", action="store_true", help="Print the job specs, submit nothing.")
     add_run_args(parser)
     return parser.parse_args(argv)
@@ -146,6 +173,8 @@ def main(argv: list[str] | None = None) -> None:
     token = get_token()
     if not token:
         raise RuntimeError("no Hugging Face token: run `hf auth login` or export HF_TOKEN")
+    used_gb = measure_private_buckets_gb(args.bucket.split("/")[0])
+    check_private_storage(runs, used_gb=used_gb, quota_gb=args.private_storage_gb)
     with tempfile.TemporaryDirectory() as tmp:
         code = sync_job_volume(stage_code(Path(tmp)), IMAGE_CODE_ROOT, remote_name=f"mtx-code-{args.run_name}")
     spec_args = {"code": code, "bucket": args.bucket, "gpu_flavor": args.gpu_flavor, "max_hours": args.max_hours}

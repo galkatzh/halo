@@ -202,6 +202,17 @@ def test_hf_jobs_flavors_and_specs():
     assert spec["env"][bucket_uploads.BUCKET_ENV] == "ns/runs" and spec["env"][bucket_uploads.MOUNT_ENV] == "/outputs"
 
 
+def test_hf_jobs_refuse_a_run_whose_checkpoints_overflow_private_storage():
+    sft = [("r", [[StageCall("convert", (), 0)], [StageCall("sft", (), 2)], [StageCall("eval", (), 2)]])]
+    hf_jobs.check_private_storage(sft, used_gb=0.5, quota_gb=100)
+    with pytest.raises(RuntimeError, match="1 training stages need about 70 GB"):
+        hf_jobs.check_private_storage(sft, used_gb=65.4, quota_gb=100)
+    full = build_runs("r", "full", DataSource(build_dir="/b"), (), REPO_ROOT)
+    with pytest.raises(RuntimeError, match="5 training stages"):
+        hf_jobs.check_private_storage(full, used_gb=0, quota_gb=100)
+    hf_jobs.check_private_storage(full, used_gb=0, quota_gb=1000)
+
+
 def _bucket(tmp_path: Path) -> tuple[Path, Path, float]:
     """A mount with an old file, a link, and two files a stage wrote: (mount, run dir, stage start)."""
     mount, run = tmp_path / "outputs", tmp_path / "outputs" / "runs" / "r"
