@@ -30,6 +30,7 @@ from huggingface_hub import (
     wait_for_job,
 )
 
+from launch.bucket_uploads import BUCKET_ENV, MOUNT_ENV
 from launch.plan import (
     HALO_IMAGES,
     IMAGE_CODE_ROOT,
@@ -72,7 +73,11 @@ def build_job_spec(
             "PYTHONPATH": f"{IMAGE_CODE_ROOT}/{MTX_DIR}:{IMAGE_PYTHONPATH[call.image]}",
             "PYTHONDONTWRITEBYTECODE": "1",
             "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
-            "HF_HOME": f"{OUTPUTS}/hf",
+            # The job's own disk (3 TB per H200): the Hub serves the base model in under a minute, and the bucket's
+            # free private quota (100 GB) is kept for checkpoints.
+            "HF_HOME": "/tmp/hf",
+            BUCKET_ENV: bucket,
+            MOUNT_ENV: OUTPUTS,
         },
         "flavor": resolve_flavor(gpu_flavor, call.gpus),
         "timeout": f"{hours:g}h",

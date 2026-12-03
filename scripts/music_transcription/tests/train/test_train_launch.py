@@ -4,6 +4,7 @@ stage runner end to end on CPU (convert, baseline, sampling and eval against sta
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from functools import partial
@@ -12,7 +13,7 @@ from pathlib import Path
 import pytest
 import yaml
 from huggingface_hub import Volume
-from launch import docker_run, hf_jobs, stages
+from launch import bucket_uploads, docker_run, hf_jobs, stages
 from launch.plan import (
     STAGE_IMAGE,
     TIERS,
@@ -197,6 +198,56 @@ def test_hf_jobs_flavors_and_specs():
     capped = partial(hf_jobs.build_job_spec, call, "r", code=code, bucket="ns/runs", gpu_flavor="h200")
     assert capped(max_hours=1.25)["timeout"] == "1.25h" and capped(max_hours=30)["timeout"] == "8h"
     assert spec["volumes"][1] == Volume(type="bucket", source="ns/runs", mount_path="/outputs", read_only=False)
+    assert spec["env"][bucket_uploads.BUCKET_ENV] == "ns/runs" and spec["env"][bucket_uploads.MOUNT_ENV] == "/outputs"
+
+
+def _bucket(tmp_path: Path) -> tuple[Path, Path, float]:
+    """A mount with an old file, a link, and two files a stage wrote: (mount, run dir, stage start)."""
+    mount, run = tmp_path / "outputs", tmp_path / "outputs" / "runs" / "r"
+    (run / "sft" / "checkpoint-150").mkdir(parents=True)
+    (run / "data.jsonl").write_text("old")
+    os.utime(run / "data.jsonl", (1000.0, 1000.0))
+    started = (run / "data.jsonl").stat().st_mtime + 3600
+    for name, size in (("model.safetensors", 7), ("done.json", 2)):
+        (run / "sft" / "checkpoint-150" / name).write_bytes(b"x" * size)
+        os.utime(run / "sft" / "checkpoint-150" / name, (started + 60, started + 60))
+    (run / "sft" / "latest").symlink_to(run / "sft" / "checkpoint-150")
+    return mount, run, started
+
+
+def test_bucket_uploads_wait_until_every_written_file_lands_at_its_size(tmp_path: Path):
+    mount, run, started = _bucket(tmp_path)
+    ckpt = "runs/r/sft/checkpoint-150"
+    # The bucket fills over three polls: nothing, a torn shard, then everything.
+    polls = iter([{}, {f"{ckpt}/model.safetensors": 3, f"{ckpt}/done.json": 2}])
+    full = {f"{ckpt}/model.safetensors": 7, f"{ckpt}/done.json": 2}
+    asked = []
+
+    def remote_sizes(paths):
+        asked.append(sorted(paths))
+        return next(polls, full)
+
+    sleeps = []
+    n = bucket_uploads.wait_for_uploads(
+        run, started, mount=mount, remote_sizes=remote_sizes, timeout_s=60, sleep=sleeps.append
+    )
+    assert n == 2 and len(sleeps) == 2
+    assert asked[0] == [f"{ckpt}/done.json", f"{ckpt}/model.safetensors"]  # not the old file, not the link
+
+
+def test_bucket_uploads_time_out_naming_what_is_missing(tmp_path: Path):
+    mount, run, started = _bucket(tmp_path)
+    ticks = iter(range(0, 1000, 30))
+    with pytest.raises(TimeoutError, match=r"lacks 1 of 2 files.*model\.safetensors"):
+        bucket_uploads.wait_for_uploads(
+            run,
+            started,
+            mount=mount,
+            remote_sizes=lambda paths: {"runs/r/sft/checkpoint-150/done.json": 2},
+            timeout_s=100,
+            clock=lambda: next(ticks),
+            sleep=lambda s: None,
+        )
 
 
 def test_hf_jobs_dry_run_prints_every_job_and_touches_no_network(

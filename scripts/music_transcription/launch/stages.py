@@ -15,6 +15,7 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import yaml
@@ -22,6 +23,8 @@ from huggingface_hub import HfApi, snapshot_download
 from mtx.evaluate.generation import load_jsonl
 from mtx.rl.rounds import RunLayout, load_done, resolve_policy, save_done, select_round_prompts
 from mtx.train.checkpoints import find_last_checkpoint, verify_servable
+
+from launch.bucket_uploads import wait_for_job_uploads
 
 CODE_ROOT = Path(__file__).resolve().parents[3]  # the checkout: examples/ and scripts/music_transcription/
 DATA_MANIFEST = "manifest.json"
@@ -288,7 +291,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
-    STAGES[args.stage](RunLayout(args.run_dir), args)
+    started = time.time()
+    try:
+        STAGES[args.stage](RunLayout(args.run_dir), args)
+    finally:
+        # Also after a failure: the checkpoints a rerun resumes from must reach the bucket.
+        wait_for_job_uploads(args.run_dir, started)
 
 
 if __name__ == "__main__":
