@@ -23,9 +23,13 @@ dataset:
 # --- Offline GRPO ---
 # z_norm keeps the size of a reward gap: the reward is a continuous F1 mix, where the rank methods would train a
 # 0.001 gap like a 0.3 one. Near-ties never reach here (the sampler drops groups with reward std < 1e-3).
+# A first round at dapo, no KL and 2e-5 collapsed the policy's answers (eval-full note F1 0.62 -> 0.46): its long
+# low-reward answers dominated the token mean, and pushing their tokens down raised the end of the answer
+# everywhere, so it learned to stop early. Every answer now counts alike, a KL holds the policy near the round's
+# start, and the rate is a quarter.
 advantage_method: z_norm
-loss_type: dapo
-kl_beta: 0.0                          # every round samples from the policy it trains, at a small rate
+loss_type: grpo                       # per-answer mean: a long answer weighs what a short one does
+kl_beta: 0.04                         # k3 KL to a frozen copy of the round's policy (native expert LoRA needs one)
 initial_min_log_prob: -0.5            # schedules to -3.0 on negative-advantage tokens
 use_chunked_grpo_logprobs: true       # no [tokens x 131k] logits plane
 
@@ -36,7 +40,7 @@ gradient_accumulation_steps: 8        # 64 completions per step
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: true                 # EP requires reentrant GC
-learning_rate: 2.0e-05                # the full fine-tune's 2e-6, times the 10 between the LoRA and full SFT rates
+learning_rate: 5.0e-06
 weight_decay: 0.01
 lr_scheduler_type: constant_with_warmup
 warmup_steps: 5
