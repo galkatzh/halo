@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from functools import partial
@@ -12,7 +13,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from huggingface_hub import Volume
+from huggingface_hub import BucketFile, Volume
 from launch import bucket_uploads, docker_run, hf_jobs, stages
 from launch.plan import (
     STAGE_IMAGE,
@@ -213,6 +214,84 @@ def _bucket(tmp_path: Path) -> tuple[Path, Path, float]:
         os.utime(run / "sft" / "checkpoint-150" / name, (started + 60, started + 60))
     (run / "sft" / "latest").symlink_to(run / "sft" / "checkpoint-150")
     return mount, run, started
+
+
+class _DirBucket:
+    """The Hub's bucket API over a local directory: `sync_bucket` both ways, `list_bucket_tree`. `lose` names files
+    an upload drops, as a lossy transfer would."""
+
+    def __init__(self, root: Path, lose: tuple[str, ...] = ()) -> None:
+        self.root, self.lose = root, lose
+
+    def _local(self, uri: str) -> Path:
+        return self.root / uri.removeprefix("hf://buckets/ns/b/")
+
+    def sync_bucket(self, source: str, dest: str, *, delete: bool = False) -> None:
+        upload = dest.startswith("hf://")
+        src, dst = (Path(source), self._local(dest)) if upload else (self._local(source), Path(dest))
+        files = {p.relative_to(src): p for p in src.rglob("*") if p.is_file()} if src.exists() else {}
+        for rel, path in files.items():
+            if not (upload and rel.name in self.lose):
+                (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(path, dst / rel)
+        if delete and dst.exists():
+            for p in [p for p in dst.rglob("*") if p.is_file() and p.relative_to(dst) not in files]:
+                p.unlink()
+
+    def list_bucket_tree(self, bucket: str, prefix: str, *, recursive: bool):
+        for p in sorted((self.root / prefix).rglob("*")):
+            if p.is_file():
+                path = p.relative_to(self.root).as_posix()
+                yield BucketFile(type="file", path=path, size=p.stat().st_size, xetHash="")
+
+
+def _on_hf_jobs(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    mount = tmp_path / "outputs"
+    monkeypatch.setenv(bucket_uploads.BUCKET_ENV, "ns/b")
+    monkeypatch.setenv(bucket_uploads.MOUNT_ENV, str(mount))
+    monkeypatch.setattr(bucket_uploads, "STAGING_ROOT", tmp_path / "staging")
+    return mount
+
+
+def test_training_off_hf_jobs_writes_its_output_dir_in_place(tmp_path: Path):
+    target = tmp_path / "runs" / "r" / "sft"
+    assert bucket_uploads.open_staging_dir(target, api=None) == target
+    bucket_uploads.publish_staging_dir(target, target, api=None)  # one directory: nothing to publish
+
+
+def test_training_on_hf_jobs_resumes_from_the_bucket_and_mirrors_back(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    mount = _on_hf_jobs(monkeypatch, tmp_path)
+    api = _DirBucket(tmp_path / "bucket")
+    earlier = tmp_path / "bucket" / "runs" / "r" / "sft" / "checkpoint-50"
+    earlier.mkdir(parents=True)
+    (earlier / "trainer_state.json").write_text("{}")
+    target = mount / "runs" / "r" / "sft"
+    staging = bucket_uploads.open_staging_dir(target, api=api)
+    assert staging == tmp_path / "staging" / "runs" / "r" / "sft"
+    assert (staging / "checkpoint-50" / "trainer_state.json").exists()  # a rerun resumes from it
+    # Training saves step 100 the way Halo does (a streamed shard renamed into place) and rotates step 50 out.
+    (staging / "checkpoint-100").mkdir()
+    (staging / "checkpoint-100" / "model-streaming-00001.safetensors").write_bytes(b"w" * 9)
+    (staging / "checkpoint-100" / "model-streaming-00001.safetensors").rename(
+        staging / "checkpoint-100" / "model-00001-of-00001.safetensors"
+    )
+    shutil.rmtree(staging / "checkpoint-50")
+    bucket_uploads.publish_staging_dir(staging, target, api=api)
+    held = sorted(
+        p.relative_to(tmp_path / "bucket").as_posix() for p in (tmp_path / "bucket").rglob("*") if p.is_file()
+    )
+    assert held == ["runs/r/sft/checkpoint-100/model-00001-of-00001.safetensors"]
+
+
+def test_a_lossy_publish_raises_naming_the_missing_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    mount = _on_hf_jobs(monkeypatch, tmp_path)
+    api = _DirBucket(tmp_path / "bucket", lose=("model-00001-of-00002.safetensors",))
+    staging = bucket_uploads.open_staging_dir(mount / "runs" / "r" / "sft", api=api)
+    (staging / "checkpoint-10").mkdir()
+    for i in (1, 2):
+        (staging / "checkpoint-10" / f"model-0000{i}-of-00002.safetensors").write_bytes(b"w")
+    with pytest.raises(RuntimeError, match=r"missing \['checkpoint-10/model-00001-of-00002.safetensors'\]"):
+        bucket_uploads.publish_staging_dir(staging, mount / "runs" / "r" / "sft", api=api)
 
 
 def test_bucket_uploads_wait_until_every_written_file_lands_at_its_size(tmp_path: Path):

@@ -24,7 +24,7 @@ from mtx.evaluate.generation import load_jsonl
 from mtx.rl.rounds import RunLayout, load_done, resolve_policy, save_done, select_round_prompts
 from mtx.train.checkpoints import find_last_checkpoint, verify_servable
 
-from launch.bucket_uploads import wait_for_job_uploads
+from launch.bucket_uploads import open_staging_dir, publish_staging_dir, wait_for_job_uploads
 
 CODE_ROOT = Path(__file__).resolve().parents[3]  # the checkout: examples/ and scripts/music_transcription/
 DATA_MANIFEST = "manifest.json"
@@ -70,15 +70,24 @@ def resolve_model(layout: RunLayout, ref: str) -> tuple[str, str]:
     return ref, done["checkpoint"]
 
 
-def run_training(args: argparse.Namespace, script: str, config: Path, output_dir: Path) -> None:
-    """torchrun of a Halo training script from `--halo_root`, then the export check and the done marker."""
+def run_training(
+    args: argparse.Namespace, script: str, recipe: Path, config_path: Path, values: dict, output_dir: Path
+) -> None:
+    """torchrun of a Halo training script from `--halo_root` writing `output_dir` (on HF Jobs through a local staging
+    directory, published even when training fails, so a rerun resumes), then the export check and the done marker."""
+    train_dir = open_staging_dir(output_dir)
+    config = write_run_config(recipe, config_path, values | {"output_dir": str(train_dir)})
     command = ["torchrun", f"--nproc_per_node={args.nproc}", script, str(config), *(f"--{s}" for s in args.set)]
-    if output_dir.exists() and any(output_dir.iterdir()):
+    if train_dir.exists() and any(train_dir.iterdir()):
         # An interrupted attempt: continue from its last complete checkpoint, or start over when it saved none.
         command += ["--resume_from_checkpoint=true", "--overwrite_output_dir=true"]
-    run_command(command, cwd=Path(args.halo_root))
-    checkpoint = find_last_checkpoint(output_dir)
-    verify_servable(checkpoint)
+    try:
+        run_command(command, cwd=Path(args.halo_root))
+    finally:
+        publish_staging_dir(train_dir, output_dir)
+    trained = find_last_checkpoint(train_dir)
+    verify_servable(trained)
+    checkpoint = output_dir / trained.relative_to(train_dir)
     save_done(output_dir, {"checkpoint": str(checkpoint)})
     print(f"export: {checkpoint}", flush=True)
 
@@ -121,12 +130,10 @@ def stage_sft(layout: RunLayout, args: argparse.Namespace) -> None:
     if load_done(layout.sft):
         print(f"skip: {layout.sft} is done", flush=True)
         return
-    config = write_run_config(
-        CODE_ROOT / args.recipe,
-        layout.configs / "sft.yaml",
-        {"dataset": [str(layout.data / SFT_ROWS)], "output_dir": str(layout.sft)},
+    values = {"dataset": [str(layout.data / SFT_ROWS)]}
+    run_training(
+        args, "scripts/training/sft.py", CODE_ROOT / args.recipe, layout.configs / "sft.yaml", values, layout.sft
     )
-    run_training(args, "scripts/training/sft.py", config, layout.sft)
 
 
 def stage_sample(layout: RunLayout, args: argparse.Namespace) -> None:
@@ -160,12 +167,9 @@ def stage_grpo(layout: RunLayout, args: argparse.Namespace) -> None:
     rows = layout.samples(args.round) / "grpo.jsonl"
     if not load_done(layout.samples(args.round)):
         raise FileNotFoundError(f"round {args.round} has no finished samples in {rows.parent}: run sample first")
-    config = write_run_config(
-        CODE_ROOT / args.recipe,
-        layout.configs / f"round-{args.round:02d}-grpo.yaml",
-        {"model_name_or_path": resolve_policy(layout, args.round), "dataset": [str(rows)], "output_dir": str(out)},
-    )
-    run_training(args, "scripts/training/grpo/offline.py", config, out)
+    values = {"model_name_or_path": resolve_policy(layout, args.round), "dataset": [str(rows)]}
+    config_path = layout.configs / f"round-{args.round:02d}-grpo.yaml"
+    run_training(args, "scripts/training/grpo/offline.py", CODE_ROOT / args.recipe, config_path, values, out)
 
 
 def stage_eval(layout: RunLayout, args: argparse.Namespace) -> None:
