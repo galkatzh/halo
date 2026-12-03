@@ -1,5 +1,7 @@
 """Score a model on a music-transcription eval set: serve it with vLLM replicas (or use running servers), answer each
 clip greedily with thinking off, score with `mtx.score`, and write generations, a JSON report and a per-source table.
+`--retry_truncated N` draws an answer that ran out of tokens again, at `--retry_temperature`, up to N times: greedy
+decoding can fall into a loop (a held note written again every frame) that sampling leaves.
 
 The base model and a trained one run the same command; `--heuristic` scores the non-LLM baseline instead, and
 `--external` an outside audio transcriber's notes (`mtx.evaluate.external`). In the vLLM image, from the repo root
@@ -14,12 +16,13 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import replace
 from pathlib import Path
 
 from huggingface_hub import hf_hub_download
 
 from mtx.evaluate.external import build_external_completer
-from mtx.evaluate.generation import SamplingParams, generate_records, load_jsonl
+from mtx.evaluate.generation import Completer, Completions, SamplingParams, generate_records, load_jsonl
 from mtx.evaluate.heuristic import build_heuristic_completer
 from mtx.evaluate.report import build_report, format_report
 from mtx.evaluate.serving import add_endpoint_args, open_endpoint_pool
@@ -55,6 +58,23 @@ def validate_run_settings(output_dir: Path, settings: dict) -> None:
     path.write_text(json.dumps(settings, indent=2) + "\n")
 
 
+def build_truncation_retry(complete: Completer, *, attempts: int, temperature: float) -> Completer:
+    """`complete`, then up to `attempts` draws at `temperature` while the answer runs out of tokens; the first answer
+    that finishes is kept, else the last drawn. Every draw's tokens count."""
+
+    def complete_with_retries(row: dict, params: SamplingParams) -> Completions:
+        result = complete(row, params)
+        tokens = result.completion_tokens
+        for _ in range(attempts):
+            if result.finish_reasons[0] != "length":
+                break
+            result = complete(row, replace(params, temperature=temperature))
+            tokens += result.completion_tokens
+        return replace(result, completion_tokens=tokens)
+
+    return complete_with_retries
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     target = add_endpoint_args(parser)
@@ -63,6 +83,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--eval_set", required=True, help="Eval JSONL: a local path or hf://datasets/<repo>/<file>.")
     parser.add_argument("--output_dir", type=Path, required=True, help="Where results go (outside the repo).")
     parser.add_argument("--max_tokens", type=int, default=2048, help="Answer budget per clip (default: %(default)s).")
+    parser.add_argument("--retry_truncated", type=int, default=0, help="Redraws of an answer cut at --max_tokens.")
+    parser.add_argument("--retry_temperature", type=float, default=0.5, help="Temperature of those redraws.")
     parser.add_argument(
         "--limit",
         type=int,
@@ -85,6 +107,8 @@ def main() -> None:
     settings = {"system": system, "eval_set": args.eval_set, "n_clips": len(rows), "max_tokens": args.max_tokens}
     if args.heuristic:
         settings |= {"min_level": args.min_level, "drop_overtones": not args.keep_overtones}
+    if args.retry_truncated:
+        settings |= {"retry_truncated": args.retry_truncated, "retry_temperature": args.retry_temperature}
     validate_run_settings(args.output_dir, settings)
     generations = args.output_dir / GENERATIONS_FILE
     if args.heuristic:
@@ -94,7 +118,12 @@ def main() -> None:
         records = generate_records(rows, build_external_completer(args.external), params, generations, max_workers=1)
     else:
         with open_endpoint_pool(args, args.output_dir / "logs") as pool:
-            records = generate_records(rows, pool.complete, params, generations, max_workers=args.max_workers)
+            complete = pool.complete
+            if args.retry_truncated:
+                complete = build_truncation_retry(
+                    complete, attempts=args.retry_truncated, temperature=args.retry_temperature
+                )
+            records = generate_records(rows, complete, params, generations, max_workers=args.max_workers)
     report = build_report(records)
     (args.output_dir / REPORT_JSON).write_text(json.dumps({**settings, "report": report}, indent=2) + "\n")
     table = format_report(report, f"{system} on {args.eval_set} ({len(rows)} clips)")

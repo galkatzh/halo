@@ -208,6 +208,9 @@ def stage_grpo(layout: RunLayout, args: argparse.Namespace) -> None:
 
 def stage_eval(layout: RunLayout, args: argparse.Namespace) -> None:
     tag, model = ("heuristic", None) if args.stage == "heuristic" else resolve_model(layout, args.model)
+    retry = getattr(args, "retry_truncated", 0)
+    if retry:
+        tag = f"{tag}@retry{retry}-t{args.retry_temperature:g}"
     out = layout.eval_dir(tag, args.eval_set)
     if (out / "report.json").exists():
         print(f"skip: {out} has its report", flush=True)
@@ -225,6 +228,8 @@ def stage_eval(layout: RunLayout, args: argparse.Namespace) -> None:
         command.append("--heuristic")
     else:
         command += ["--model", model, "--gpus", args.gpus, "--tp", str(args.tp), *shlex.split(args.endpoint_args)]
+    if retry:
+        command += ["--retry_truncated", str(retry), "--retry_temperature", str(args.retry_temperature)]
     if args.limit:
         command += ["--limit", str(args.limit)]
     run_command(command)
@@ -341,6 +346,8 @@ def build_parser() -> argparse.ArgumentParser:
         p = sub.add_parser(name, help=help_text)
         if name == "eval":
             p.add_argument("--model", required=True, help="sft, round-<n>, or a Hub id / path.")
+            p.add_argument("--retry_truncated", type=int, default=0, help="Redraws of an answer cut at max_tokens.")
+            p.add_argument("--retry_temperature", type=float, default=0.5)
         p.add_argument("--eval_set", required=True, help="An eval set name of run_dir/data/eval.")
         p.add_argument("--limit", type=int)
 

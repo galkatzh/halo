@@ -11,8 +11,10 @@ from pathlib import Path
 
 import pytest
 from mtx import fmt
+from mtx.evaluate.generation import Completions, SamplingParams
 from mtx.evaluate.heuristic import build_heuristic_answer
 from mtx.evaluate.report import build_report, format_report
+from mtx.evaluate.run import build_truncation_retry
 from mtx.train.convert import EVAL_DIR, Filters, convert_build
 from train_fixtures import FAKE_VLLM, build_clip
 
@@ -170,3 +172,22 @@ def test_eval_cli_serves_a_model_on_replicas_and_scores_greedy_answers(eval_set:
     assert len(records) == 4 and all(len(r["completions"]) == 1 for r in records)
     # n=1: the stand-in's first choice is the exact heuristic transcription.
     assert json.loads((out / "report.json").read_text())["report"]["overall"]["reward"] == 1.0
+
+
+def test_truncation_retry_redraws_only_a_cut_answer_and_keeps_the_first_that_finishes():
+    calls = []
+
+    def complete(row, params):
+        calls.append(params.temperature)
+        finish = "length" if row["loops"] > len(calls) - 1 else "stop"
+        return Completions([f"answer {len(calls)}"], [finish], 10)
+
+    greedy = SamplingParams(n=1, temperature=0.0, top_p=1.0, max_tokens=8, seed=None)
+    retry = build_truncation_retry(complete, attempts=3, temperature=0.5)
+    assert retry({"loops": 0}, greedy) == Completions(["answer 1"], ["stop"], 10)
+    assert calls == [0.0]
+    calls.clear()
+    assert retry({"loops": 2}, greedy) == Completions(["answer 3"], ["stop"], 30)
+    assert calls == [0.0, 0.5, 0.5]
+    calls.clear()
+    assert retry({"loops": 9}, greedy) == Completions(["answer 4"], ["length"], 40)
