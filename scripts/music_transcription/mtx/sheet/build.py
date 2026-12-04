@@ -8,6 +8,8 @@ Sources: `sheet-generated` (composed per passage), `sheet-bach` (the music21 cho
 `sheet-guitarset` (recordings, with reference scores from their annotations; one passage per excerpt).
 Writes `<out>/<split>/passages.jsonl`, `<out>/<split>/audio/<id>.flac` for val and test, and
 `<out>/set.json`; the output appears only once complete. Every passage is a pure function of the set's seed and its id.
+`--add_bars DIR` instead adds the bar grid to the passages of a set built before records carried it, replaying each
+performance without rendering it.
 """
 
 from __future__ import annotations
@@ -46,12 +48,13 @@ from mtx.sheet.guitarset import build_guitarset_score, resolve_guitarset_notes
 from mtx.sheet.passages import (
     PASSAGE_FRAMES,
     PASSAGE_S,
+    build_bar_grid,
     build_sheet_prompt,
     cut_passage_score,
     encode_sheet_answer,
     renumber_bars,
 )
-from mtx.sheet.perform import perform_piece
+from mtx.sheet.perform import Performance, perform_piece
 from mtx.sheet.score import encode_score
 
 GENERATED_SOURCE = "sheet-generated"
@@ -90,6 +93,7 @@ class PassageAudio:
     kind: str
     license: str
     render: dict
+    bars: list[list[int]] | None  # beat frames per bar (`build_bar_grid`); None for a recording
 
 
 def load_sheet_set(path: Path) -> SheetSet:
@@ -156,6 +160,14 @@ def _choose(weights: Mapping[str, float], rng: np.random.Generator) -> str:
     return names[int(rng.choice(len(names), p=p / p.sum()))]
 
 
+def perform_passage(sheet_set: SheetSet, piece: ComposedPiece, passage_id: str) -> tuple[Performance, float]:
+    """The performance of `piece` a passage is cut from, and the second the passage starts at in it."""
+    performance = perform_piece(piece, build_rng(sheet_set.seed, "perform", passage_id))
+    last_start = max(0.0, performance.quarter_times_s[-1] - PASSAGE_S)
+    start_s = round(float(build_rng(sheet_set.seed, "start", passage_id).uniform(0.0, last_start)), 4)
+    return performance, start_s
+
+
 def render_passage(
     sheet_set: SheetSet,
     piece: ComposedPiece,
@@ -167,9 +179,7 @@ def render_passage(
 ) -> PassageAudio:
     """A performance of `piece` rendered from a random point, with its reference score."""
     seed = sheet_set.seed
-    performance = perform_piece(piece, build_rng(seed, "perform", passage_id))
-    last_start = max(0.0, performance.quarter_times_s[-1] - PASSAGE_S)
-    start_s = round(float(build_rng(seed, "start", passage_id).uniform(0.0, last_start)), 4)
+    performance, start_s = perform_passage(sheet_set, piece, passage_id)
     # One renderer for every part, so a solo keyboard piece sounds as one instrument.
     render_rng = build_rng(seed, "render", passage_id)
     renderer = _choose(sheet_set.renderers, render_rng)
@@ -183,8 +193,9 @@ def render_passage(
     pcm = quantize_pcm16(audio[lead : lead + int(round(PASSAGE_S * SAMPLE_RATE))])
     events = [(n.onset_s, n.offset_s, n.pitch) for t in performance.tracks for n in t.notes]
     score = cut_passage_score(piece.score, performance.quarter_times_s, start_s, PASSAGE_S)
+    bars = build_bar_grid(piece.score, performance.quarter_times_s, start_s)
     render = {"tracks": tracks, "effects_tier": tier, "effects": chain}
-    return PassageAudio(pcm, events, start_s, encode_score(score), piece_id, "synthetic", license_id, render)
+    return PassageAudio(pcm, events, start_s, encode_score(score), piece_id, "synthetic", license_id, render, bars)
 
 
 def cut_recorded_passage(seed: int, excerpt: Piece, passage_id: str) -> PassageAudio:
@@ -203,7 +214,20 @@ def cut_recorded_passage(seed: int, excerpt: Piece, passage_id: str) -> PassageA
         "real",
         GUITARSET_LICENSE,
         {},
+        None,
     )
+
+
+def resolve_composed_piece(
+    sheet_set: SheetSet, source: str, split: Split, index: int, corpus: dict[tuple[str, Split], list]
+) -> tuple[ComposedPiece, str, str]:
+    """(piece, piece id, license) job `index` of a scored source (generated or Bach) performs."""
+    if source == GENERATED_SOURCE:
+        passage_id = f"{source}:{split}-{index:06d}"
+        return compose_piece(f"{sheet_set.seed}:{passage_id}", sheet_set.bars), passage_id, GENERATED_LICENSE
+    pieces: list[CorpusPiece] = corpus[(source, split)]
+    chosen = pieces[index % len(pieces)]  # several passages per chorale: other starts, sounds and rooms
+    return chosen.piece, chosen.piece_id, chosen.license
 
 
 def resolve_passage_audio(
@@ -219,13 +243,8 @@ def resolve_passage_audio(
     passage_id = f"{source}:{split}-{index:06d}"
     if source == GUITARSET_SOURCE:
         return passage_id, cut_recorded_passage(sheet_set.seed, corpus[(source, split)][index], passage_id)
-    if source == GENERATED_SOURCE:
-        piece = compose_piece(f"{sheet_set.seed}:{passage_id}", sheet_set.bars)
-        return passage_id, render_passage(sheet_set, piece, passage_id, GENERATED_LICENSE, passage_id, fluid, rooms)
-    pieces: list[CorpusPiece] = corpus[(source, split)]
-    chosen = pieces[index % len(pieces)]  # several passages per chorale: other starts, sounds and rooms
-    passage = render_passage(sheet_set, chosen.piece, chosen.piece_id, chosen.license, passage_id, fluid, rooms)
-    return passage_id, passage
+    piece, piece_id, license_id = resolve_composed_piece(sheet_set, source, split, index, corpus)
+    return passage_id, render_passage(sheet_set, piece, piece_id, license_id, passage_id, fluid, rooms)
 
 
 def build_passage(
@@ -263,6 +282,7 @@ def build_passage(
         "prompt_tokens": prompt_tokens,
         "answer_tokens": answer_tokens,
         "render": passage.render,
+        "bars": passage.bars,
     }
     return {"passage": record, "flac": encode_flac(passage.pcm, SAMPLE_RATE)}
 
@@ -325,10 +345,40 @@ def save_passage_set(
     return counts
 
 
+def add_bar_grids(sheet_set: SheetSet, set_dir: Path, raw_root: Path) -> dict[str, int]:
+    """Add each scored passage's bar grid to the records of a built set, in place; returns passages given one per
+    split. Raises when a replayed performance does not give the record's start and score: the set was built by other
+    code or from another set file."""
+    corpus = plan_corpus_pieces(sheet_set, raw_root)
+    added: dict[str, int] = {}
+    for path in sorted(set_dir.glob("*/passages.jsonl")):
+        tmp = path.with_name(path.name + ".partial")
+        with path.open() as src, tmp.open("w") as dst:
+            for line in src:
+                record = json.loads(line)
+                source, rest = record["id"].split(":")
+                split, index = rest.rsplit("-", 1)
+                record["bars"] = None
+                if source != GUITARSET_SOURCE:
+                    piece, _, _ = resolve_composed_piece(sheet_set, source, split, int(index), corpus)
+                    performance, start_s = perform_passage(sheet_set, piece, record["id"])
+                    times = performance.quarter_times_s
+                    score_text = encode_score(cut_passage_score(piece.score, times, start_s, PASSAGE_S))
+                    if start_s != record["start_s"] or score_text != record["score"]:
+                        raise ValueError(f"{record['id']}: the replayed performance is not the one {path} holds")
+                    record["bars"] = build_bar_grid(piece.score, times, start_s)
+                    added[split] = added.get(split, 0) + 1
+                dst.write(json.dumps(record) + "\n")
+        os.replace(tmp, path)
+    return added
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--set", type=Path, required=True, help="a passage-set JSON (mtx/sheet/sets/)")
-    parser.add_argument("--out", type=Path, required=True)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--out", type=Path, help="where the new set goes")
+    target.add_argument("--add_bars", type=Path, metavar="DIR", help="add bar grids to the set built in DIR")
     parser.add_argument("--data-root", type=Path, help="defaults to $MTX_DATA_ROOT")
     parser.add_argument("--workers", type=int, help="pool size; default: what memory and CPUs allow")
     parser.add_argument("--max-memory-gb", type=float, help="memory the pool may use; default: what is free")
@@ -338,6 +388,9 @@ def main() -> None:
     sheet_set = load_sheet_set(args.set)
     data_root = resolve_data_root(args.data_root)
     raw_root = data_root / "raw"
+    if args.add_bars:
+        print(json.dumps({"set": str(args.add_bars), "bars_added": add_bar_grids(sheet_set, args.add_bars, raw_root)}))
+        return
     soundfonts = require_soundfonts(raw_root, sheet_set.soundfonts).values()
     peak_gb = WORKER_BASE_GB + max(sf.path.stat().st_size for sf in soundfonts) / 2**30
     workers = resolve_workers(args.workers, peak_gb, args.max_memory_gb)

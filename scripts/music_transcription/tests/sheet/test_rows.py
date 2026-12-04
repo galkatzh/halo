@@ -39,7 +39,9 @@ def test_sft_rows_mix_in_a_seeded_replay_sample(tmp_path, monkeypatch):
     )
 
     def write(*extra):
-        monkeypatch.setattr(sys, "argv", ["rows", "--passages", str(passages), "--out", str(out), "--sft", *extra])
+        monkeypatch.setattr(
+            sys, "argv", ["rows", "one-call", "--passages", str(passages), "--out", str(out), "--sft", *extra]
+        )
         rows.main()
         return [json.loads(line) for line in out.open()]
 
