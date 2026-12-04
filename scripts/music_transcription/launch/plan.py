@@ -370,7 +370,8 @@ def build_runs(
 
 
 def add_run_args(parser: argparse.ArgumentParser) -> None:
-    """The `tier` and `stage` commands every platform's launcher takes, read back by `build_runs_from_args`."""
+    """The `tier`, `general` and `stage` commands every platform's launcher takes, read back by
+    `build_runs_from_args`."""
     sub = parser.add_subparsers(dest="mode", required=True)
     tier = sub.add_parser("tier", help="A whole tier: data, SFT, the RL rounds and the evals.")
     tier.add_argument("tier", choices=sorted(TIERS))

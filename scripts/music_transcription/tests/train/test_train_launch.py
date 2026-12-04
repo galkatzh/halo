@@ -332,6 +332,14 @@ def test_modal_command_builds_the_runs_hf_jobs_would():
         hf_jobs.parse_args(["--bucket", "ns/b", "--run_name", "r", *words]), REPO_ROOT
     )
     assert on_modal == on_hf
+    general = ["general", "--model", "hf://models/ns/m/round-02", "--eval_gpus", "1"]
+    on_modal = modal_app.build_runs_from_args(
+        modal_app.parse_command(" ".join(["--run_name", "g", *general])), REPO_ROOT
+    )
+    on_hf = hf_jobs.build_runs_from_args(
+        hf_jobs.parse_args(["--bucket", "ns/b", "--run_name", "g", *general]), REPO_ROOT
+    )
+    assert on_modal == on_hf and {c.stage for c in _calls(on_modal[0][1])} >= {"general-data", "general-eval"}
     stage = modal_app.parse_command("--run_name r stage --stage_gpus 2 -- eval --model round-2 --eval_set val")
     ((_, [[call]]),) = modal_app.build_runs_from_args(stage, REPO_ROOT)
     assert (call.stage, call.gpus, call.args) == ("eval", 2, ("--model", "round-2", "--eval_set", "val"))
