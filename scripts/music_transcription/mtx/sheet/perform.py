@@ -6,7 +6,6 @@ The stated tempo is the median of the performed tempo curve.
 
 from __future__ import annotations
 
-import bisect
 import math
 from dataclasses import dataclass, replace
 from fractions import Fraction
@@ -17,6 +16,7 @@ import numpy as np
 from mtx.data.sources.base import NoteEvent, Track
 from mtx.sheet.compose import ComposedPiece
 from mtx.sheet.score import Meter, ScoreNote, quarter_onset
+from mtx.sheet.tempo_map import resolve_time_s
 
 MAX_ONSET_JITTER_S = 0.03  # a chord's timing error is clipped to this
 MAX_CHORD_SPREAD_S = 0.03  # the last note of a chord starts at most this long after its first
@@ -31,22 +31,6 @@ ARTICULATIONS = {"legato": ((0.92, 1.0), 0.35), "normal": ((0.75, 0.9), 0.45), "
 class Performance:
     tracks: list[Track]  # one per part, seconds from 0, no drums
     quarter_times_s: tuple[float, ...]  # performed time of quarter i (i = 0 .. total quarters), linear in between
-
-
-def resolve_time_s(quarter_times_s: tuple[float, ...], q: Fraction | float) -> float:
-    """The performed time of position `q` (quarters from the start of bar 1); past the end the last quarter's
-    duration continues."""
-    last = len(quarter_times_s) - 1
-    i = min(max(int(math.floor(q)), 0), last - 1)
-    return quarter_times_s[i] + (float(q) - i) * (quarter_times_s[i + 1] - quarter_times_s[i])
-
-
-def resolve_quarter_at(quarter_times_s: tuple[float, ...], t_s: float) -> float:
-    """The score position, in quarter notes, performed at `t_s`; linear between the performed quarters and
-    extrapolated at the first or last quarter's pace outside them."""
-    i = min(max(bisect.bisect_right(quarter_times_s, t_s) - 1, 0), len(quarter_times_s) - 2)
-    t0, t1 = quarter_times_s[i], quarter_times_s[i + 1]
-    return i + (t_s - t0) / (t1 - t0)
 
 
 def _smooth_noise(rng: np.random.Generator, n: int, width: int) -> np.ndarray:

@@ -21,12 +21,12 @@ MEAN_METRICS = (
 )
 
 
-def build_bucket(records: Sequence[dict]) -> dict:
-    """Mean metrics of one group of records, plus the share of bad answer lines and of answers cut at the cap."""
+def build_bucket(records: Sequence[dict], metrics: Sequence[str] = MEAN_METRICS) -> dict:
+    """Mean `metrics` of one group of records, plus the share of bad answer lines and of answers cut at the cap."""
     scores = [r["scores"][0] for r in records]
     lines = sum(s["n_lines"] for s in scores)
     bucket = {"n": len(records)}
-    for key in MEAN_METRICS:
+    for key in metrics:
         values = [r["rewards"][0] for r in records] if key == "reward" else [float(s[key]) for s in scores]
         bucket[key] = sum(values) / len(values)
     bucket["bad_line_rate"] = sum(s["n_bad_lines"] for s in scores) / lines if lines else 0.0
@@ -34,7 +34,7 @@ def build_bucket(records: Sequence[dict]) -> dict:
     return bucket
 
 
-def build_report(records: Sequence[dict]) -> dict:
+def build_report(records: Sequence[dict], metrics: Sequence[str] = MEAN_METRICS) -> dict:
     """`{"overall": bucket, "by_kind": {kind: bucket}, "by_source": {source: bucket}}`; raises on no records."""
     if not records:
         raise ValueError("no records to report")
@@ -43,15 +43,15 @@ def build_report(records: Sequence[dict]) -> dict:
         by_kind[r["kind"]].append(r)
         by_source[r["source"]].append(r)
     return {
-        "overall": build_bucket(records),
-        "by_kind": {k: build_bucket(v) for k, v in sorted(by_kind.items())},
-        "by_source": {k: build_bucket(v) for k, v in sorted(by_source.items())},
+        "overall": build_bucket(records, metrics),
+        "by_kind": {k: build_bucket(v, metrics) for k, v in sorted(by_kind.items())},
+        "by_source": {k: build_bucket(v, metrics) for k, v in sorted(by_source.items())},
     }
 
 
-def format_report(report: dict, title: str) -> str:
+def format_report(report: dict, title: str, metrics: Sequence[str] = MEAN_METRICS) -> str:
     """A fixed-width table: one line per source, then per kind, then overall."""
-    columns = ("n", *MEAN_METRICS, "bad_line_rate", "truncated")
+    columns = ("n", *metrics, "bad_line_rate", "truncated")
     rows = [(f"source:{k}", b) for k, b in report["by_source"].items()]
     rows += [(f"kind:{k}", b) for k, b in report["by_kind"].items()]
     rows.append(("overall", report["overall"]))

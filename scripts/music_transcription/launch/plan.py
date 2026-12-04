@@ -40,13 +40,14 @@ STAGE_IMAGE = {
     "general-data": "halo",
     "general-eval": "vllm",
     "general-compare": "halo",
+    "sheet-eval": "vllm",
 }
 # Where the launchers put this checkout's scripts/music_transcription and recipes inside an image, and the image's own
 # PYTHONPATH, which a job's PYTHONPATH must keep (vLLM's patches load from it).
 IMAGE_CODE_ROOT = "/mtx-code"
 IMAGE_PYTHONPATH = {"halo": "/workspace", "vllm": "/opt/vllm_patches:/opt/nccl_compat"}
 # A stage that runs out of time resumes when started again, so these bound a hang, not the work.
-STAGE_TIMEOUT_HOURS = {"sft": 20, "grpo": 8, "sample": 4, "eval": 4, "general-eval": 4}
+STAGE_TIMEOUT_HOURS = {"sft": 20, "grpo": 8, "sample": 4, "eval": 4, "general-eval": 4, "sheet-eval": 4}
 CPU_STAGE_TIMEOUT_HOURS = 2
 SFT_RECIPE = "examples/sft/nemotron_h/music-transcription-lightning-ep8-lora.yaml"
 SFT_CUT_RECIPE = "examples/sft/nemotron_h/music-transcription-lightning-cut9-ep2-lora-smoke.yaml"

@@ -5,8 +5,8 @@ from fractions import Fraction
 import pytest
 from mtx.fmt import Note, decode_notes
 from mtx.sheet.passages import build_sheet_messages, cut_passage_score, stitch_window_notes
-from mtx.sheet.perform import resolve_quarter_at, resolve_time_s
 from mtx.sheet.score import Key, Meter, build_score, place_note
+from mtx.sheet.tempo_map import resolve_quarter_at, resolve_time_s
 
 
 def _steady(qpm: float, n_quarters: int) -> tuple[float, ...]:

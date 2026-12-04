@@ -5,8 +5,9 @@ from fractions import Fraction
 import numpy as np
 import pytest
 from mtx.sheet.compose import compose_piece
-from mtx.sheet.perform import MAX_CHORD_SPREAD_S, MAX_ONSET_JITTER_S, MIN_NOTE_S, perform_piece, resolve_time_s
+from mtx.sheet.perform import MAX_CHORD_SPREAD_S, MAX_ONSET_JITTER_S, MIN_NOTE_S, perform_piece
 from mtx.sheet.score import quarter_onset
+from mtx.sheet.tempo_map import resolve_time_s
 
 
 def test_resolve_time_interpolates_and_extends_past_the_end():

@@ -18,6 +18,7 @@ from huggingface_hub import BucketFile, RepoFile, Volume
 from launch import bucket_uploads, docker_run, hf_jobs, run_transfer, stages
 from launch.plan import (
     GRPO_LORA_RECIPE,
+    SFT_RECIPE,
     STAGE_IMAGE,
     TIERS,
     DataSource,
@@ -318,6 +319,51 @@ def test_a_round_trains_with_the_loss_type_its_config_records(monkeypatch: pytes
     # An interrupted dr_grpo round never resumes under the recipe's loss.
     with pytest.raises(ValueError, match="trains with loss_type dr_grpo"):
         stages.main(grpo)
+
+
+def test_sft_can_start_from_a_published_round_on_other_rows(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    layout = RunLayout(tmp_path / "run")
+
+    def start(command: list[str], *, cwd: Path | None = None) -> None:
+        raise _TrainingStarted(command)
+
+    monkeypatch.setattr(stages, "run_command", start)
+    monkeypatch.setattr(stages, "fetch_checkpoint", lambda checkpoint: f"/local/{checkpoint.rsplit('/', 1)[-1]}")
+    sft = ["--run_dir", str(layout.root), "sft", "--recipe", SFT_RECIPE]
+    with pytest.raises(_TrainingStarted):
+        stages.main([*sft, "--rows", "sheet_sft.jsonl", "--init", "hf://models/ns/m/round-02"])
+    config = yaml.safe_load((layout.configs / "sft.yaml").read_text())
+    assert config["model_name_or_path"] == "/local/round-02"
+    assert config["dataset"] == [str(layout.data / "sheet_sft.jsonl")]
+    # Without --init the recipe's own model stays.
+    shutil.rmtree(layout.root)
+    with pytest.raises(_TrainingStarted):
+        stages.main(sft)
+    config = yaml.safe_load((layout.configs / "sft.yaml").read_text())
+    recipe = yaml.safe_load((REPO_ROOT / SFT_RECIPE).read_text())
+    assert config["model_name_or_path"] == recipe["model_name_or_path"]
+    assert config["dataset"] == [str(layout.data / stages.SFT_ROWS)]
+
+
+def test_sheet_eval_grades_a_model_or_the_quantizer(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    layout = RunLayout(tmp_path / "run")
+    commands = []
+    monkeypatch.setattr(stages, "run_command", lambda command, *, cwd=None: commands.append(command))
+    monkeypatch.setattr(stages, "fetch_checkpoint", lambda checkpoint: f"/local/{checkpoint.rsplit('/', 1)[-1]}")
+    run = ["--run_dir", str(layout.root), "sheet-eval", "--eval_set", "sheet-test"]
+    stages.main([*run, "--model", "hf://models/ns/m/round-02", "--tp", "1"])
+    stages.main([*run, "--model", "quantizer"])
+    model_run, quantizer_run = commands
+    assert model_run[model_run.index("--model") + 1] == "/local/round-02"
+    assert model_run[model_run.index("--output_dir") + 1] == str(layout.eval_dir("ns__m__round-02", "sheet-test"))
+    assert model_run[model_run.index("--eval_set") + 1] == str(layout.data / "eval" / "sheet-test.jsonl")
+    assert "--quantizer" in quantizer_run and "--model" not in quantizer_run
+    assert quantizer_run[quantizer_run.index("--output_dir") + 1] == str(layout.eval_dir("quantizer", "sheet-test"))
+    # A finished grading is skipped.
+    (layout.eval_dir("quantizer", "sheet-test") / "report.json").parent.mkdir(parents=True)
+    (layout.eval_dir("quantizer", "sheet-test") / "report.json").write_text("{}")
+    stages.main([*run, "--model", "quantizer"])
+    assert len(commands) == 2
 
 
 def test_modal_command_builds_the_runs_hf_jobs_would():

@@ -1,0 +1,13 @@
+{
+  "name": "sheet-smoke",
+  "seed": 11,
+  "bars": 48,
+  "soundfonts": ["soundfont-fluidr3", "soundfont-generaluser", "soundfont-musescore", "soundfont-salamander"],
+  "renderers": {"fluidsynth": 0.7, "additive": 0.06, "subtractive": 0.04, "fm": 0.05, "plucked": 0.08, "wavetable": 0.07},
+  "effects": {"clean": 0.3, "light": 0.5, "heavy": 0.2},
+  "passages": {
+    "sheet-generated": {"train": 12, "val": 4, "test": 4},
+    "sheet-bach": {"train": 6, "test": 4},
+    "sheet-guitarset": {"test": 4}
+  }
+}

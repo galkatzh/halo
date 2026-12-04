@@ -2,8 +2,8 @@
 
   PYTHONPATH=<repo>/scripts/music_transcription:$PYTHONPATH python3 -m launch.stages --run_dir <dir> <stage> [...]
 Stages: convert, pull-data, push-data, check-recipes, general-data (Halo image: pyarrow, Halo); sft, grpo (Halo image,
-torchrun from --halo_root); sample, eval, general-eval (vLLM image); heuristic, push-model, pull-model, publish-model,
-general-compare (either). A finished stage leaves `done.json` (eval: `report.json`) and is skipped when run again; sft
+torchrun from --halo_root); sample, eval, general-eval, sheet-eval (vLLM image); heuristic, push-model, pull-model,
+publish-model, general-compare (either). A finished stage leaves `done.json` (eval: `report.json`) and is skipped when run again; sft
 and grpo resume from their last complete checkpoint, sample and eval from the prompts already written. Hub repos are
 named by flag and must already exist.
 """
@@ -189,10 +189,14 @@ def stage_push_data(layout: RunLayout, args: argparse.Namespace) -> None:
 
 
 def stage_sft(layout: RunLayout, args: argparse.Namespace) -> None:
+    """SFT on the run's rows, from the recipe's model or, with `--init`, from another export (e.g. a published round
+    of an earlier run, to teach it a second task)."""
     if load_done(layout.sft):
         print(f"skip: {layout.sft} is done", flush=True)
         return
-    values = {"dataset": [str(layout.data / SFT_ROWS)]}
+    values = {"dataset": [str(layout.data / args.rows)]}
+    if args.init:
+        values["model_name_or_path"] = fetch_checkpoint(resolve_model(layout, args.init)[1])
     run_training(
         args, "scripts/training/sft.py", CODE_ROOT / args.recipe, layout.configs / "sft.yaml", values, layout.sft
     )
@@ -266,6 +270,26 @@ def stage_eval(layout: RunLayout, args: argparse.Namespace) -> None:
         command += ["--model", model, "--gpus", args.gpus, "--tp", str(args.tp), *shlex.split(args.endpoint_args)]
     if retry:
         command += ["--retry_truncated", str(retry), "--retry_temperature", str(args.retry_temperature)]
+    if args.limit:
+        command += ["--limit", str(args.limit)]
+    run_command(command)
+
+
+def stage_sheet_eval(layout: RunLayout, args: argparse.Namespace) -> None:
+    """Grade a model's scores, or the quantizer's (`--model quantizer`), on a sheet eval set of run_dir/data/eval."""
+    tag, model = ("quantizer", None) if args.model == "quantizer" else resolve_model(layout, args.model)
+    out = layout.eval_dir(tag, args.eval_set)
+    if (out / "report.json").exists():
+        print(f"skip: {out} has its report", flush=True)
+        return
+    eval_set = layout.data / "eval" / f"{args.eval_set}.jsonl"
+    command = [sys.executable, "-m", "mtx.sheet.evaluate", "--eval_set", str(eval_set), "--output_dir", str(out)]
+    command += ["--max_tokens", str(args.max_tokens)]
+    if model is None:
+        command.append("--quantizer")
+    else:
+        model = fetch_checkpoint(model)
+        command += ["--model", model, "--gpus", args.gpus, "--tp", str(args.tp), *shlex.split(args.endpoint_args)]
     if args.limit:
         command += ["--limit", str(args.limit)]
     run_command(command)
@@ -375,6 +399,7 @@ STAGES = {
     "general-data": stage_general_data,
     "general-eval": stage_general_eval,
     "general-compare": stage_general_compare,
+    "sheet-eval": stage_sheet_eval,
 }
 
 
@@ -401,6 +426,9 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--nproc", type=int, default=8, help="GPUs of the one node the run trains on.")
         p.add_argument("--set", action="append", default=[], help="A Halo key=value override; repeatable.")
         p.add_argument("--halo_root", default="/workspace", help="Halo checkout torchrun starts from (the image's).")
+        if name == "sft":
+            p.add_argument("--rows", default=SFT_ROWS, help="Rows file of run_dir/data to train on.")
+            p.add_argument("--init", help="Start from this export (sft, round-<n>, hf://models/<repo>/<tag>, a path).")
         if name == "grpo":
             p.add_argument("--round", type=int, required=True)
             p.add_argument("--loss_type", help="Halo offline-GRPO loss_type in place of the recipe's.")
@@ -432,7 +460,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--model", required=True, help="The trained model, as general-eval named it.")
     p.add_argument("--thinking", nargs="+", choices=sorted(THINKING_MODES), default=list(THINKING_MODES))
 
-    for name in ("sample", "eval", "general-eval"):
+    p = sub.add_parser("sheet-eval", help="Grade a model's (or the quantizer's) scores on a sheet eval set.")
+    p.add_argument(
+        "--model", required=True, help="sft, round-<n>, a Hub id / path, hf://models/<repo>/<tag>, quantizer."
+    )
+    p.add_argument("--eval_set", required=True, help="A sheet eval set name of run_dir/data/eval.")
+    p.add_argument("--max_tokens", type=int, default=6144)
+    p.add_argument("--limit", type=int)
+
+    for name in ("sample", "eval", "general-eval", "sheet-eval"):
         p = sub.choices[name]
         p.add_argument("--gpus", default="all")
         p.add_argument("--tp", type=int, default=2)

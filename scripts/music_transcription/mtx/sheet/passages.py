@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from mtx.fmt import FPS, Note, encode_notes
-from mtx.sheet.perform import resolve_quarter_at, resolve_time_s
+from mtx.fmt import FPS, Note, decode_notes, encode_notes
 from mtx.sheet.score import Score, ScoreNote, build_score, quarter_onset
+from mtx.sheet.tempo_map import resolve_quarter_at, resolve_time_s
 
 WINDOW_S = 5.0  # what the note model was trained on
 WINDOW_FRAMES = round(WINDOW_S * FPS)
@@ -25,6 +25,13 @@ Answer with the score. First three lines: `key <tonic> <major or minor>` (e.g. `
 </notes>"""
 
 
+def renumber_bars(score: Score) -> Score:
+    """The score with its first bar holding a note numbered 1."""
+    first = min((n.bar for n in score.notes), default=1)
+    notes = [ScoreNote(n.bar - first + 1, n.pos, n.pitch, n.spelling, n.duration) for n in score.notes]
+    return build_score(score.key, score.meter, score.tempo_qpm, notes)
+
+
 def cut_passage_score(score: Score, quarter_times_s: tuple[float, ...], start_s: float, duration_s: float) -> Score:
     """The reference score of `[start_s, start_s + duration_s)` of a performance: the notes performed inside it,
     numbered from the first bar they start in, at the tempo the stretch is played (quarters per minute, rounded)."""
@@ -32,10 +39,8 @@ def cut_passage_score(score: Score, quarter_times_s: tuple[float, ...], start_s:
     kept = [
         n for n in score.notes if start_s <= resolve_time_s(quarter_times_s, quarter_onset(n, score.meter)) < end_s
     ]
-    first_bar = min((n.bar for n in kept), default=1)
-    notes = [ScoreNote(n.bar - first_bar + 1, n.pos, n.pitch, n.spelling, n.duration) for n in kept]
     quarters = resolve_quarter_at(quarter_times_s, end_s) - resolve_quarter_at(quarter_times_s, start_s)
-    return build_score(score.key, score.meter, round(60.0 * quarters / duration_s), notes)
+    return renumber_bars(build_score(score.key, score.meter, round(60.0 * quarters / duration_s), kept))
 
 
 def stitch_window_notes(windows: Sequence[Sequence[Note]], window_frames: int = WINDOW_FRAMES) -> list[Note]:
@@ -56,6 +61,12 @@ def build_sheet_prompt(notes: Sequence[Note], n_frames: int, window_frames: int 
         window_frames=window_frames,
         notes=encode_notes(notes),
     )
+
+
+def notes_from_sheet_prompt(prompt: str) -> list[Note]:
+    """The notes inside a prompt built by `build_sheet_prompt`."""
+    start, end = prompt.index("<notes>\n") + len("<notes>\n"), prompt.rindex("\n</notes>")
+    return decode_notes(prompt[start:end]).notes
 
 
 def build_sheet_messages(
