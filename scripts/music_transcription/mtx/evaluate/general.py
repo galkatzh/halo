@@ -40,7 +40,7 @@ _THINK_END = "</think>"
 _NUMBER = re.compile(r"-?\$?\d[\d,]*(?:\.\d+)?|-?\$?\.\d+")
 # "Answer: 42", "**Answer:** 42", "The answer is 42": the word, then a colon or "is"; the last one in the text counts.
 _ANSWER_CUE = re.compile(r"(?i:answer)\**\s*(?:(?i:is)\s*[:：]?|[:：])\**\s*(.*)")
-_CUED_LETTER = re.compile(r"^\**\(?([A-D])\)?(?![A-Za-z0-9])")
+_CUED_LETTER = re.compile(r"^[*(\[<]*([A-D])[)\]>]*(?![A-Za-z0-9])")  # B, (B), **B**, [B], <B>
 _BARE_LETTER = re.compile(r"^\W*([A-D])\W*$")
 
 
@@ -82,6 +82,12 @@ def extract_choice(text: str) -> str | None:
 
 
 EXTRACTORS = {"gsm8k": extract_number, "mmlu": extract_choice}
+
+
+def is_correct(record: dict) -> bool:
+    """Whether a record's answer, read again with the current extractor, matches its reference."""
+    extracted = EXTRACTORS[record["benchmark"]](record["completion"])
+    return extracted is not None and extracted == record["answer"]
 
 
 def score_general(row: dict, completions: Completions) -> dict:
@@ -136,9 +142,10 @@ def bootstrap_difference(base: Sequence[bool], trained: Sequence[bool], *, resam
 
 
 def compare_records(base: Sequence[dict], trained: Sequence[dict], *, resamples: int, seed: int) -> dict:
-    """`bootstrap_difference` of two runs over the same items; raises when they answered different items."""
-    base_by_id = {r["id"]: r["correct"] for r in base}
-    trained_by_id = {r["id"]: r["correct"] for r in trained}
+    """`bootstrap_difference` of two runs over the same items, their answers read again with the current extractor;
+    raises when they answered different items."""
+    base_by_id = {r["id"]: is_correct(r) for r in base}
+    trained_by_id = {r["id"]: is_correct(r) for r in trained}
     if base_by_id.keys() != trained_by_id.keys():
         raise ValueError(f"the runs answered different items: {sorted(base_by_id.keys() ^ trained_by_id.keys())[:5]}")
     ids = sorted(base_by_id)

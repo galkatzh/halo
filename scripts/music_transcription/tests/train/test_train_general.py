@@ -61,6 +61,8 @@ def test_extract_number(text, number):
         ("A", "A"),
         ("(B)", "B"),
         ("B.", "B"),
+        ("Answer: <B>", "B"),
+        ("Answer: [D]", "D"),
         ("Answer: Alpha", None),
         ("I think C is right", None),
         ("<think>Answer: A</think>Answer: B", "B"),
@@ -124,7 +126,19 @@ def test_bootstrap_difference_pairs_items():
     same = bootstrap_difference(base, base, resamples=100, seed=0)
     assert same["delta"] == same["ci_low"] == same["ci_high"] == 0.0
     with pytest.raises(ValueError, match="different items"):
-        compare_records([{"id": "a", "correct": True}], [{"id": "b", "correct": True}], resamples=10, seed=0)
+        compare_records([_mmlu_record("a", "B")], [_mmlu_record("b", "B")], resamples=10, seed=0)
+
+
+def _mmlu_record(item_id: str, completion: str, *, correct: bool = False) -> dict:
+    return {"id": item_id, "benchmark": "mmlu", "completion": completion, "answer": "B", "correct": correct}
+
+
+def test_compare_reads_the_answers_again():
+    # The stored verdicts are stale (an older extractor missed "<B>"); compare scores the completions as they read now.
+    base = [_mmlu_record("a", "Answer: <B>"), _mmlu_record("b", "Answer: C")]
+    trained = [_mmlu_record("a", "Answer: B", correct=True), _mmlu_record("b", "Answer: B", correct=True)]
+    result = compare_records(base, trained, resamples=100, seed=0)
+    assert (result["base"], result["trained"]) == (0.5, 1.0)
 
 
 def _write_sets(sets_dir: Path) -> None:
