@@ -16,6 +16,7 @@ from mtx.train.convert import (
     RL_PROMPTS_FILE,
     SFT_FILE,
     Filters,
+    add_split_eval_sets,
     convert_build,
     is_rl_piece,
     validate_clip,
@@ -151,4 +152,44 @@ def test_a_build_mixing_features_versions_is_refused(tmp_path: Path):
     clips[0] = _as_note_model_clip(clips[0])
     build = write_clip_build(tmp_path / "build", clips, eval_sets)
     with pytest.raises(ValueError, match="mixes features versions"):
+        convert_build(build, tmp_path / "data", KEEP_ALL)
+
+
+def test_val_is_an_eval_set_of_every_val_clip(tmp_path: Path):
+    """As in a real build, the frozen eval sets hold test clips only; val becomes an eval set of its own."""
+    clips, _ = build_fake_clips()
+    test = [c["clip_id"] for c in clips if c["split"] == "test"]
+    build = write_clip_build(tmp_path / "build", clips, {"eval-mini": test[::2], "eval-full": test})
+    out = tmp_path / "data"
+    manifest = convert_build(build, out, KEEP_ALL)
+    val = sorted(c["clip_id"] for c in clips if c["split"] == "val")
+    assert [r["id"] for r in load_jsonl(out / EVAL_DIR / "val.jsonl")] == val
+    assert manifest["eval_sets"]["val"] == {"maestro": 2, "synth-midi": 2}
+    assert not {r["messages"][0]["content"] for r in load_jsonl(out / SFT_FILE)} & {
+        c["prompt"] for c in clips if c["split"] == "val"
+    }
+
+
+def test_a_converted_run_gains_the_val_set_alone(clip_build: Path, tmp_path: Path):
+    fresh, old = tmp_path / "fresh", tmp_path / "old"
+    convert_build(clip_build, fresh, KEEP_ALL)
+    manifest = convert_build(clip_build, old, KEEP_ALL)
+    # A run converted before val was an eval set: no val.jsonl, and no val in its manifest.
+    (old / EVAL_DIR / "val.jsonl").unlink()
+    del manifest["eval_sets"]["val"]
+    (old / MANIFEST_FILE).write_text(json.dumps(manifest))
+    sft_before = (old / SFT_FILE).stat().st_mtime_ns
+    assert add_split_eval_sets(clip_build, old) == ["val"]
+    assert (old / EVAL_DIR / "val.jsonl").read_text() == (fresh / EVAL_DIR / "val.jsonl").read_text()
+    assert json.loads((old / MANIFEST_FILE).read_text()) == json.loads((fresh / MANIFEST_FILE).read_text())
+    assert (old / SFT_FILE).stat().st_mtime_ns == sft_before
+    assert add_split_eval_sets(clip_build, old) == []
+    with pytest.raises(ValueError, match="converted from build"):
+        add_split_eval_sets(tmp_path / "other-build", old)
+
+
+def test_a_build_eval_set_named_like_a_split_set_is_refused(tmp_path: Path):
+    clips, eval_sets = build_fake_clips()
+    build = write_clip_build(tmp_path / "build", clips, {**eval_sets, "val": eval_sets["eval-mini"]})
+    with pytest.raises(ValueError, match="builds from whole splits"):
         convert_build(build, tmp_path / "data", KEEP_ALL)

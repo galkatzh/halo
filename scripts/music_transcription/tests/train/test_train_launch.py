@@ -15,8 +15,9 @@ from pathlib import Path
 import pytest
 import yaml
 from huggingface_hub import BucketFile, RepoFile, Volume
-from launch import bucket_uploads, docker_run, hf_jobs, stages
+from launch import bucket_uploads, docker_run, hf_jobs, run_transfer, stages
 from launch.plan import (
+    GRPO_LORA_RECIPE,
     STAGE_IMAGE,
     TIERS,
     DataSource,
@@ -225,12 +226,164 @@ def test_rounds_extends_a_tier_and_its_last_evals_follow_the_last_round():
         build_runs("r", "probe", DataSource(build_dir="/b"), None, REPO_ROOT, rounds=2)
 
 
-def test_temperature_reaches_every_sample_stage_of_the_tier():
-    ((_, steps),) = build_runs("r", "rl", DataSource(build_dir="/b"), None, REPO_ROOT, rounds=2, temperature=0.7)
-    samples = [c.args for c in _calls(steps) if c.stage == "sample"]
-    assert [a[a.index("--temperature") + 1] for a in samples] == ["0.7", "0.7"]
-    with pytest.raises(ValueError, match="samples nothing"):
-        build_runs("r", "rl", DataSource(build_dir="/b"), None, REPO_ROOT, temperature=0)
+def _round_values(steps: list[list[StageCall]], stage: str, flag: str) -> list[str | None]:
+    """`flag`'s value on each round's `stage` call, None where the call does not pass it."""
+    args = [c.args for c in _calls(steps) if c.stage == stage]
+    return [a[a.index(flag) + 1] if flag in a else None for a in args]
+
+
+def test_temperatures_are_one_for_every_round_or_one_per_round():
+    data = DataSource(build_dir="/b")
+    ((_, steps),) = build_runs("r", "rl", data, None, REPO_ROOT, rounds=2, temperatures=(1.0, 0.7))
+    assert _round_values(steps, "sample", "--temperature") == ["1.0", "0.7"]
+    ((_, steps),) = build_runs("r", "rl", data, None, REPO_ROOT, rounds=3, temperatures=(0.7,))
+    assert _round_values(steps, "sample", "--temperature") == ["0.7", "0.7", "0.7"]
+    ((_, steps),) = build_runs("r", "rl", data, None, REPO_ROOT, rounds=2)
+    assert _round_values(steps, "sample", "--temperature") == ["1.0", "1.0"]
+    with pytest.raises(ValueError, match="2 values of temperature for 3 RL rounds"):
+        build_runs("r", "rl", data, None, REPO_ROOT, rounds=3, temperatures=(1.0, 0.7))
+    with pytest.raises(ValueError, match="above 0"):
+        build_runs("r", "rl", data, None, REPO_ROOT, temperatures=(0.0,))
+    with pytest.raises(ValueError, match="runs no RL rounds"):
+        build_runs("r", "probe", data, None, REPO_ROOT, temperatures=(0.7,))
+
+
+def test_the_final_model_reproduces_from_one_tier_command():
+    """Round 1 sampled at 1.0 and round 2 at 0.7, both trained with the recipe's loss, on top of the SFT tier."""
+    args = hf_jobs.parse_args(
+        ["--bucket", "ns/b", "--run_name", "r", "tier", "rl", "--build_dir", "/b", "--rounds", "2"]
+        + ["--temperature", "1.0", "0.7"]
+    )
+    ((name, steps),) = hf_jobs.build_runs_from_args(args, REPO_ROOT)
+    assert name == "r"
+    assert _round_values(steps, "sample", "--temperature") == ["1.0", "0.7"]
+    assert _round_values(steps, "grpo", "--loss_type") == [None, None]
+    assert {c.args[1] for c in steps[-1]} == {"round-2"}
+    assert {c.args[c.args.index("--eval_set") + 1] for c in steps[-1]} == {"val", "eval-mini", "eval-full"}
+
+
+def test_loss_types_reach_each_round_and_parse_on_the_stage_runner():
+    data = DataSource(build_dir="/b")
+    loss_types = ("grpo", "grpo", "dr_grpo")
+    ((_, steps),) = build_runs("r", "rl", data, None, REPO_ROOT, rounds=3, loss_types=loss_types)
+    assert _round_values(steps, "grpo", "--loss_type") == list(loss_types)
+    for call in _calls(steps):
+        args = stages.build_parser().parse_args(call.argv("/runs/r"))
+        if call.stage == "grpo":
+            assert args.loss_type == loss_types[args.round - 1]
+    ((_, steps),) = build_runs("r", "rl", data, None, REPO_ROOT, rounds=2, loss_types=("dr_grpo",))
+    assert _round_values(steps, "grpo", "--loss_type") == ["dr_grpo", "dr_grpo"]
+    with pytest.raises(ValueError, match="2 values of loss_type for 3 RL rounds"):
+        build_runs("r", "rl", data, None, REPO_ROOT, rounds=3, loss_types=("grpo", "dr_grpo"))
+
+
+def test_a_finished_round_refuses_other_sampling_or_loss_settings(tmp_path: Path):
+    layout = RunLayout(tmp_path / "run")
+    save_done(layout.samples(1), {"policy": "/p", "sampling": {"k": 8, "temperature": 1.0}})
+    sample = ["--run_dir", str(layout.root), "sample", "--round", "1"]
+    stages.main([*sample, "--temperature", "1.0"])  # skipped: drawn as asked
+    with pytest.raises(ValueError, match="sampled at temperature 1.0, and this run asks 0.7"):
+        stages.main([*sample, "--temperature", "0.7"])
+
+    grpo = ["--run_dir", str(layout.root), "grpo", "--round", "1", "--recipe", GRPO_LORA_RECIPE]
+    stages.write_run_config(REPO_ROOT / GRPO_LORA_RECIPE, layout.configs / "round-01-grpo.yaml", {})
+    save_done(layout.grpo(1), {"checkpoint": "hf://models/ns/m/round-01"})
+    stages.main(grpo)  # skipped: the recipe's loss, as the round trained
+    stages.main([*grpo, "--loss_type", "grpo"])
+    with pytest.raises(ValueError, match="trains with loss_type grpo .* this run asks dr_grpo"):
+        stages.main([*grpo, "--loss_type", "dr_grpo"])
+    with pytest.raises(ValueError, match="as --loss_type"):
+        stages.main([*grpo, "--set", "loss_type=dr_grpo"])
+
+
+class _TrainingStarted(Exception):
+    pass
+
+
+def test_a_round_trains_with_the_loss_type_its_config_records(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    layout = RunLayout(tmp_path / "run")
+    save_done(layout.grpo(2), {"checkpoint": "hf://models/ns/m/round-02"})
+    save_done(layout.samples(3), {"policy": "hf://models/ns/m/round-02", "sampling": {"temperature": 0.7}})
+
+    def start(command: list[str], *, cwd: Path | None = None) -> None:
+        raise _TrainingStarted(command)
+
+    monkeypatch.setattr(stages, "run_command", start)
+    monkeypatch.setattr(stages, "fetch_checkpoint", lambda checkpoint: f"/local/{checkpoint.rsplit('/', 1)[-1]}")
+    grpo = ["--run_dir", str(layout.root), "grpo", "--round", "3", "--recipe", GRPO_LORA_RECIPE]
+    with pytest.raises(_TrainingStarted):
+        stages.main([*grpo, "--loss_type", "dr_grpo"])
+    config = yaml.safe_load((layout.configs / "round-03-grpo.yaml").read_text())
+    assert (config["loss_type"], config["model_name_or_path"]) == ("dr_grpo", "/local/round-02")
+    # An interrupted dr_grpo round never resumes under the recipe's loss.
+    with pytest.raises(ValueError, match="trains with loss_type dr_grpo"):
+        stages.main(grpo)
+
+
+def test_modal_command_builds_the_runs_hf_jobs_would():
+    pytest.importorskip("modal")
+    modal_app = pytest.importorskip("launch.modal_app")
+    words = ["tier", "rl", "--build_dir", "/vol/clips/b", "--rounds", "3", "--temperature", "1.0", "0.7", "0.7"]
+    words += ["--loss_type", "grpo", "grpo", "dr_grpo"]
+    on_modal = modal_app.build_runs_from_args(
+        modal_app.parse_command(" ".join(["--run_name", "r", *words])), REPO_ROOT
+    )
+    on_hf = hf_jobs.build_runs_from_args(
+        hf_jobs.parse_args(["--bucket", "ns/b", "--run_name", "r", *words]), REPO_ROOT
+    )
+    assert on_modal == on_hf
+    stage = modal_app.parse_command("--run_name r stage --stage_gpus 2 -- eval --model round-2 --eval_set val")
+    ((_, [[call]]),) = modal_app.build_runs_from_args(stage, REPO_ROOT)
+    assert (call.stage, call.gpus, call.args) == ("eval", 2, ("--model", "round-2", "--eval_set", "val"))
+    assert modal_app.resolve_timeout_s(call) == 4 * 3600
+    assert modal_app.resolve_timeout_s(StageCall("convert", (), 0)) == 2 * 3600
+
+
+def test_run_transfer_keeps_small_state_through_a_round():
+    paths = [
+        "data/sft.jsonl",
+        "configs/round-02-grpo.yaml",
+        "configs/round-03-grpo.yaml",
+        "sft/done.json",
+        "sft/checkpoint-111/model.safetensors",
+        "rounds/round-02/train/done.json",
+        "rounds/round-02/train/checkpoint-128/model-00001-of-00013.safetensors",
+        "rounds/round-03/sample/done.json",
+        "rounds/round-03/train/done.json",
+        "rounds/round-03/train/checkpoint-128/config.json",
+        "eval/round-02/eval-full/report.json",
+        "eval/round-03/eval-full/report.json",
+        "eval/round-03@retry3-t0.5/eval-full/report.json",
+        "hub/ns__m/round-02/config.json",
+    ]
+    kept = [
+        "configs/round-02-grpo.yaml",
+        "data/sft.jsonl",
+        "eval/round-02/eval-full/report.json",
+        "rounds/round-02/train/done.json",
+        "sft/done.json",
+    ]
+    assert run_transfer.select_run_state(paths, 2) == kept
+    assert run_transfer.select_run_state(paths, 2, next_round_samples=True) == sorted(
+        [*kept, "rounds/round-03/sample/done.json"]
+    )
+
+
+def test_run_transfer_needs_published_policies_and_matching_next_samples():
+    state = {
+        "sft/done.json": {"checkpoint": "hf://models/ns/m/sft"},
+        "rounds/round-01/train/done.json": {"checkpoint": "hf://models/ns/m/round-01"},
+        "rounds/round-02/train/done.json": {"checkpoint": "hf://models/ns/m/round-02"},
+        "rounds/round-03/sample/done.json": {"policy": "hf://models/ns/m/round-02"},
+    }
+    run_transfer.verify_transferable(state, 2)
+    with pytest.raises(ValueError, match="round 3's samples come from"):
+        run_transfer.verify_transferable({**state, "rounds/round-03/sample/done.json": {"policy": "/x"}}, 2)
+    unpublished = {**state, "rounds/round-02/train/done.json": {"checkpoint": "/outputs/runs/r/ckpt"}}
+    with pytest.raises(ValueError, match="publish it first"):
+        run_transfer.verify_transferable(unpublished, 2)
+    with pytest.raises(FileNotFoundError, match="round-03/train has not finished"):
+        run_transfer.verify_transferable(state, 3)
 
 
 def _bucket(tmp_path: Path) -> tuple[Path, Path, float]:
@@ -461,7 +614,7 @@ def test_stage_runner_chain_on_cpu(clip_build: Path, tmp_path: Path):
     convert_args = "--rl_fraction 0.5"
     result = _run_stage(run_dir, "convert", "--build_dir", str(clip_build), "--convert_args", convert_args)
     assert result.returncode == 0, result.stderr
-    assert _run_stage(run_dir, "convert", "--build_dir", str(clip_build)).stdout.startswith("skip")
+    assert "skip:" in _run_stage(run_dir, "convert", "--build_dir", str(clip_build)).stdout
     result = _run_stage(run_dir, "heuristic", "--eval_set", "eval-mini")
     assert result.returncode == 0, result.stderr
     report = json.loads((layout.eval_dir("heuristic", "eval-mini") / "report.json").read_text())

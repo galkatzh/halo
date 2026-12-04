@@ -2,6 +2,7 @@
 
 Every prompt and target is checked against `mtx.fmt` before it is written, so a build made with another text format
 fails here instead of training on it. Train clips of a hashed share of pieces go to the RL pool instead of SFT.
+Besides the build's frozen sets, every clip of a split in SPLIT_EVAL_SETS forms an eval set named after the split.
 Run: PYTHONPATH=scripts/music_transcription python -m mtx.train.convert --build_dir <clips/build> --out_dir <dir>
 """
 
@@ -34,6 +35,8 @@ CLIP_COLUMNS = (
     "target_tokens",
 )
 SPLITS = ("train", "val", "test")
+# Splits whose every clip is an eval set of the split's name: val, which nothing trains on, picks checkpoints.
+SPLIT_EVAL_SETS = ("val",)
 EVAL_SETS_FILE = "eval_sets.json"
 SFT_FILE = "sft.jsonl"
 RL_PROMPTS_FILE = "rl_prompts.jsonl"
@@ -95,12 +98,15 @@ def is_rl_piece(piece_id: str, fraction: float) -> bool:
 
 
 def load_eval_sets(path: Path) -> dict[str, list[str]]:
-    """`{set name: [clip_id, ...]}`; raises on any other shape."""
+    """`{set name: [clip_id, ...]}`; raises on any other shape, or on a set named like a split eval set."""
     sets = json.loads(path.read_text())
     if not isinstance(sets, dict) or not all(
         isinstance(ids, list) and all(isinstance(i, str) for i in ids) for ids in sets.values()
     ):
         raise ValueError(f"{path} must map each eval set name to a list of clip ids")
+    clash = sorted(set(sets) & set(SPLIT_EVAL_SETS))
+    if clash:
+        raise ValueError(f"{path} names eval sets {clash}, which convert builds from whole splits: rename them")
     return sets
 
 
@@ -110,6 +116,14 @@ def _is_within_budget(clip: dict, filters: Filters) -> bool:
 
 def _write_jsonl_line(f, row: dict) -> None:
     f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def _write_eval_set(out_dir: Path, name: str, rows: list[dict]) -> dict[str, int]:
+    """Write `eval/<name>.jsonl`; returns its clip count per source, as the manifest records it."""
+    with (out_dir / EVAL_DIR / f"{name}.jsonl").open("w") as f:
+        for row in rows:
+            _write_jsonl_line(f, row)
+    return dict(Counter(row["source"] for row in rows))
 
 
 def convert_build(build_dir: Path, out_dir: Path, filters: Filters) -> dict:
@@ -123,6 +137,7 @@ def convert_build(build_dir: Path, out_dir: Path, filters: Filters) -> dict:
     counts: dict[str, Counter] = defaultdict(Counter)
     versions = set()
     eval_rows = {}
+    split_sets: dict[str, list[str]] = defaultdict(list)
     (out_dir / EVAL_DIR).mkdir(parents=True, exist_ok=True)
     (out_dir / MANIFEST_FILE).unlink(missing_ok=True)
     with (out_dir / SFT_FILE).open("w") as sft, (out_dir / RL_PROMPTS_FILE).open("w") as rl:
@@ -133,6 +148,9 @@ def convert_build(build_dir: Path, out_dir: Path, filters: Filters) -> dict:
                 in_eval = clip["clip_id"] in wanted
                 if split == "train" and in_eval:
                     raise ValueError(f"{clip['clip_id']} is both an eval clip and a train clip")
+                if split in SPLIT_EVAL_SETS:
+                    split_sets[split].append(clip["clip_id"])
+                    in_eval = True
                 if split != "train" and not in_eval:
                     continue
                 frames_text = validate_clip(clip)
@@ -155,12 +173,10 @@ def convert_build(build_dir: Path, out_dir: Path, filters: Filters) -> dict:
     if not counts["sft"]:
         raise ValueError(f"no SFT rows from {build_dir}: its train split is empty or every clip is over budget")
 
-    eval_counts = {}
-    for name, ids in eval_sets.items():
-        with (out_dir / EVAL_DIR / f"{name}.jsonl").open("w") as f:
-            for cid in ids:
-                _write_jsonl_line(f, eval_rows[cid])
-        eval_counts[name] = dict(Counter(eval_rows[cid]["source"] for cid in ids))
+    eval_sets.update((split, sorted(ids)) for split, ids in split_sets.items())
+    eval_counts = {
+        name: _write_eval_set(out_dir, name, [eval_rows[cid] for cid in ids]) for name, ids in eval_sets.items()
+    }
     manifest = {
         "format_version": versions.pop(),
         "build": build_dir.name,
@@ -170,6 +186,34 @@ def convert_build(build_dir: Path, out_dir: Path, filters: Filters) -> dict:
     }
     (out_dir / MANIFEST_FILE).write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest
+
+
+def add_split_eval_sets(build_dir: Path, out_dir: Path) -> list[str]:
+    """Into a finished conversion of `build_dir`, write the split eval sets its manifest lacks and record them there,
+    leaving every other dataset as it is; returns the names added. Raises ValueError when `out_dir` was converted
+    from another build or the split's clips have another features version."""
+    manifest = json.loads((out_dir / MANIFEST_FILE).read_text())
+    if manifest["build"] != build_dir.name:
+        raise ValueError(f"{out_dir} was converted from build {manifest['build']!r}, not {build_dir.name!r}")
+    added = []
+    for split in SPLIT_EVAL_SETS:
+        if split in manifest["eval_sets"]:
+            continue
+        rows = []
+        for clip in iter_clips(build_dir, split):
+            frames_text = validate_clip(clip)
+            if clip["features_version"] != manifest["format_version"]:
+                raise ValueError(
+                    f"{clip['clip_id']}: features_version {clip['features_version']!r}, the run's datasets are "
+                    f"{manifest['format_version']!r}"
+                )
+            rows.append(build_prompt_row(clip, frames_text))
+        if rows:
+            manifest["eval_sets"][split] = _write_eval_set(out_dir, split, sorted(rows, key=lambda r: r["id"]))
+            added.append(split)
+    if added:
+        (out_dir / MANIFEST_FILE).write_text(json.dumps(manifest, indent=2) + "\n")
+    return added
 
 
 def main() -> None:
@@ -194,7 +238,16 @@ def main() -> None:
         default=0.05,
         help="Share of train pieces whose clips form the RL prompt pool instead of SFT rows (default: %(default)s).",
     )
+    parser.add_argument(
+        "--add_split_eval_sets",
+        action="store_true",
+        help="On a finished conversion, only add the split eval sets its manifest lacks (SPLIT_EVAL_SETS).",
+    )
     args = parser.parse_args()
+    if args.add_split_eval_sets:
+        added = add_split_eval_sets(args.build_dir, args.out_dir)
+        print(f"added eval sets {added} to {args.out_dir}" if added else f"skip: {args.out_dir} is converted")
+        return
     filters = Filters(args.max_prompt_tokens, args.max_target_tokens, args.rl_fraction)
     manifest = convert_build(args.build_dir, args.out_dir, filters)
     print(json.dumps(manifest, indent=2))

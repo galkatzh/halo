@@ -50,6 +50,7 @@ GRPO_RECIPE = "examples/grpo/offline/nemotron_h/music-transcription-lightning-ep
 GRPO_LORA_RECIPE = "examples/grpo/offline/nemotron_h/music-transcription-lightning-ep8-grpo-lora.yaml"
 
 T = TypeVar("T")  # a platform's handle on a started stage
+V = TypeVar("V")
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,7 +68,8 @@ class Tier:
     eval_limit: int | None = None
     keep_tied_groups: bool = False
     eval_base: bool = False
-    temperature: float = 1.0
+    temperatures: tuple[float, ...] = (1.0,)  # sampling temperature per RL round, or one for every round
+    loss_types: tuple[str, ...] = ()  # Halo GRPO loss_type per round, or one for every round; () keeps the recipe's
 
 
 TIERS = {
@@ -112,10 +114,11 @@ TIERS = {
         sft_overrides=("expert_parallel_size=2", "gradient_accumulation_steps=32"),
     ),
     # Two GPUs: the `sft` tier, then one round of LoRA GRPO (1024 prompts x 8, 64 completions a step through
-    # accumulation), the round's evals and the base model's. A run of the `sft` tier resumes into it.
+    # accumulation), the round's evals and the base model's. A run of the `sft` tier resumes into it. Checkpoints
+    # are chosen on val; eval-full, from the test split, is the reported score.
     "rl": Tier(
         gpus=2,
-        eval_sets=("eval-mini", "eval-full"),
+        eval_sets=("val", "eval-mini", "eval-full"),
         sft_recipe=SFT_RECIPE,
         grpo_recipe=GRPO_LORA_RECIPE,
         rounds=1,
@@ -223,6 +226,15 @@ def named_recipe_runs() -> list[tuple[str, str, str, tuple[str, ...]]]:
     return runs
 
 
+def resolve_per_round(values: tuple[V, ...], rounds: int, what: str) -> tuple[V, ...]:
+    """`values` for rounds 1..`rounds`: a single value is every round's, otherwise there must be one per round."""
+    if len(values) == 1:
+        return values * rounds
+    if len(values) != rounds:
+        raise ValueError(f"{len(values)} values of {what} for {rounds} RL rounds: give one, or one per round")
+    return values
+
+
 def _set_args(overrides: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(arg for o in overrides for arg in ("--set", o))
 
@@ -255,14 +267,18 @@ def build_pipeline(
     sft = StageCall("sft", ("--recipe", tier.sft_recipe, "--nproc", str(tier.gpus), *sft_sets), tier.gpus)
     steps = [[data.build_call()], [sft, *first]]
     policy = "sft"
+    temperatures = resolve_per_round(tier.temperatures, tier.rounds, "temperature")
+    loss_types = resolve_per_round(tier.loss_types, tier.rounds, "loss_type") if tier.loss_types else ()
     for r in range(1, tier.rounds + 1):
         sample_args = ["--round", str(r), "--prompts_per_round", str(tier.prompts_per_round), "--k", str(tier.k)]
-        sample_args += ["--temperature", str(tier.temperature), *serve]
+        sample_args += ["--temperature", str(temperatures[r - 1]), *serve]
         if tier.keep_tied_groups:
             sample_args.append("--keep_tied_groups")
         steps.append([StageCall("sample", tuple(sample_args), tier.gpus), *evals(policy, background=True)])
         grpo_sets = _set_args(tier.grpo_overrides + overrides.grpo)
         grpo_args = ("--round", str(r), "--recipe", tier.grpo_recipe, "--nproc", str(tier.gpus), *grpo_sets)
+        if loss_types:
+            grpo_args += ("--loss_type", loss_types[r - 1])
         steps.append([StageCall("grpo", grpo_args, tier.gpus)])
         policy = f"round-{r}"
     steps.append(evals(policy, background=False))
@@ -284,6 +300,35 @@ def parse_sweep(spec: str | None) -> list[tuple[str, Overrides]]:
     return runs
 
 
+def resolve_tier(
+    tier_name: str,
+    *,
+    rounds: int | None = None,
+    temperatures: tuple[float, ...] | None = None,
+    loss_types: tuple[str, ...] | None = None,
+) -> Tier:
+    """The tier `tier_name` with its count of RL rounds, sampling temperatures and GRPO loss types replaced where
+    given; raises ValueError on a tier that runs no RL rounds or on values that do not fit its rounds."""
+    tier = TIERS[tier_name]
+    given = {"rounds": rounds, "temperatures": temperatures, "loss_types": loss_types}
+    if tier.grpo_recipe is None and any(v is not None for v in given.values()):
+        raise ValueError(f"{tier_name} runs no RL rounds: --rounds, --temperature and --loss_type do not apply")
+    if rounds is not None:
+        if rounds < 1:
+            raise ValueError(f"--rounds {rounds}: the count is below 1")
+        tier = replace(tier, rounds=rounds)
+    if temperatures is not None:
+        if not temperatures or min(temperatures) <= 0:
+            raise ValueError(f"--temperature {temperatures}: every temperature must be above 0")
+        tier = replace(tier, temperatures=tuple(temperatures))
+    if loss_types is not None:
+        tier = replace(tier, loss_types=tuple(loss_types))
+    resolve_per_round(tier.temperatures, tier.rounds, "temperature")
+    if tier.loss_types:
+        resolve_per_round(tier.loss_types, tier.rounds, "loss_type")
+    return tier
+
+
 def build_runs(
     run_name: str,
     tier_name: str,
@@ -292,19 +337,12 @@ def build_runs(
     code_root: Path,
     *,
     rounds: int | None = None,
-    temperature: float | None = None,
+    temperatures: tuple[float, ...] | None = None,
+    loss_types: tuple[str, ...] | None = None,
 ) -> list[tuple[str, list[list[StageCall]]]]:
-    """`(run name, steps)` of a tier, one run per sweep value; the first run alone does the baselines. `rounds` and
-    `temperature` replace the tier's count of RL rounds and its sampling temperature."""
-    tier = TIERS[tier_name]
-    if rounds is not None:
-        if tier.grpo_recipe is None or rounds < 1:
-            raise ValueError(f"--rounds {rounds}: {tier_name} runs no RL rounds, or the count is below 1")
-        tier = replace(tier, rounds=rounds)
-    if temperature is not None:
-        if tier.grpo_recipe is None or temperature <= 0:
-            raise ValueError(f"--temperature {temperature}: {tier_name} samples nothing, or it is not above 0")
-        tier = replace(tier, temperature=temperature)
+    """`(run name, steps)` of a tier, one run per sweep value; the first run alone does the baselines. `rounds`,
+    `temperatures` and `loss_types` replace the tier's own (`resolve_tier`)."""
+    tier = resolve_tier(tier_name, rounds=rounds, temperatures=temperatures, loss_types=loss_types)
     if tier.sft_recipe is None:
         if sweep:
             raise ValueError(f"{tier_name} trains nothing to sweep")
@@ -329,7 +367,16 @@ def add_run_args(parser: argparse.ArgumentParser) -> None:
     tier.add_argument("--sweep", help="[sft:|grpo:]key=v1,v2: one run per value.")
     tier.add_argument("--rounds", type=int, help="RL rounds, in place of the tier's own count.")
     tier.add_argument(
-        "--temperature", type=float, help="Sampling temperature of the RL rounds, in place of the tier's."
+        "--temperature",
+        type=float,
+        nargs="+",
+        help="Sampling temperature of the RL rounds, one for all or one per round, in place of the tier's.",
+    )
+    tier.add_argument(
+        "--loss_type",
+        nargs="+",
+        help="Halo offline-GRPO loss_type (grpo, dapo, dr_grpo), one for all rounds or one per round; default: "
+        "the recipe's. A run keeps its rounds' loss types: train another in a run of its own name.",
     )
     stage = sub.add_parser("stage", help="One stage: the launch.stages arguments after the run directory.")
     stage.add_argument("--stage_gpus", type=int, default=8, help="GPUs the stage gets; 0 runs it on a CPU.")
@@ -340,7 +387,14 @@ def build_runs_from_args(args: argparse.Namespace, code_root: Path) -> list[tupl
     if args.mode == "tier":
         data = DataSource(args.data_repo, args.build_repo, args.build_dir, args.revision)
         return build_runs(
-            args.run_name, args.tier, data, args.sweep, code_root, rounds=args.rounds, temperature=args.temperature
+            args.run_name,
+            args.tier,
+            data,
+            args.sweep,
+            code_root,
+            rounds=args.rounds,
+            temperatures=tuple(args.temperature) if args.temperature else None,
+            loss_types=tuple(args.loss_type) if args.loss_type else None,
         )
     stage_args = args.stage_args[1:] if args.stage_args[:1] == ["--"] else args.stage_args
     if not stage_args:
