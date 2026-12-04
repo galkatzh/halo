@@ -44,8 +44,12 @@ class RunLayout:
     def grpo(self, round_index: int) -> Path:
         return self.round_dir(round_index) / "train"
 
+    def eval_root(self, model_tag: str) -> Path:
+        """Every eval of one model."""
+        return self.root / "eval" / model_tag
+
     def eval_dir(self, model_tag: str, eval_set: str) -> Path:
-        return self.root / "eval" / model_tag / eval_set
+        return self.eval_root(model_tag) / eval_set
 
 
 def save_done(stage_dir: Path, payload: dict) -> None:

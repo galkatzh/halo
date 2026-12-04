@@ -8,12 +8,13 @@ has several), and a step starts when the previous one finished. Training stages 
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TypeVar
 
 import yaml
+from mtx.evaluate.general import THINKING_MODES
 
 HALO_VERSION = "1.3.0"
 HALO_IMAGES = {
@@ -36,13 +37,16 @@ STAGE_IMAGE = {
     "check-recipes": "halo",
     "sample": "vllm",
     "eval": "vllm",
+    "general-data": "halo",
+    "general-eval": "vllm",
+    "general-compare": "halo",
 }
 # Where the launchers put this checkout's scripts/music_transcription and recipes inside an image, and the image's own
 # PYTHONPATH, which a job's PYTHONPATH must keep (vLLM's patches load from it).
 IMAGE_CODE_ROOT = "/mtx-code"
 IMAGE_PYTHONPATH = {"halo": "/workspace", "vllm": "/opt/vllm_patches:/opt/nccl_compat"}
 # A stage that runs out of time resumes when started again, so these bound a hang, not the work.
-STAGE_TIMEOUT_HOURS = {"sft": 20, "grpo": 8, "sample": 4, "eval": 4}
+STAGE_TIMEOUT_HOURS = {"sft": 20, "grpo": 8, "sample": 4, "eval": 4, "general-eval": 4}
 CPU_STAGE_TIMEOUT_HOURS = 2
 SFT_RECIPE = "examples/sft/nemotron_h/music-transcription-lightning-ep8-lora.yaml"
 SFT_CUT_RECIPE = "examples/sft/nemotron_h/music-transcription-lightning-cut9-ep2-lora-smoke.yaml"
@@ -269,6 +273,17 @@ def build_pipeline(
     return steps
 
 
+def build_general_pipeline(
+    base_model: str, models: Sequence[str], *, gpus: int, tp: int, thinking: Sequence[str]
+) -> list[list[StageCall]]:
+    """The general-regression check: its rows, then every model's answers side by side (the base's included), then
+    each model's paired comparison with the base."""
+    modes = ("--thinking", *thinking)
+    evals = [StageCall("general-eval", ("--model", m, "--tp", str(tp), *modes), gpus) for m in (base_model, *models)]
+    compares = [StageCall("general-compare", ("--base", base_model, "--model", m, *modes), 0) for m in models]
+    return [[StageCall("general-data", (), 0)], evals, compares]
+
+
 def parse_sweep(spec: str | None) -> list[tuple[str, Overrides]]:
     """`[sft:|grpo:]key=v1,v2,...` -> one `(run suffix, Overrides)` per value; no spec is one unsuffixed run."""
     if not spec:
@@ -331,6 +346,14 @@ def add_run_args(parser: argparse.ArgumentParser) -> None:
     tier.add_argument(
         "--temperature", type=float, help="Sampling temperature of the RL rounds, in place of the tier's."
     )
+    general = sub.add_parser("general", help="The general-regression check: GSM8K and MMLU, models vs the base.")
+    general.add_argument(
+        "--model", dest="models", action="append", required=True, help="sft, round-<n>, or a Hub id; repeatable."
+    )
+    general.add_argument("--base", help="The base model (default: the one the SFT recipe starts from).")
+    general.add_argument("--eval_gpus", type=int, default=1, help="GPUs per model's eval (default: %(default)s).")
+    general.add_argument("--tp", type=int, default=1, help="Tensor-parallel size of each vLLM replica.")
+    general.add_argument("--thinking", nargs="+", choices=sorted(THINKING_MODES), default=list(THINKING_MODES))
     stage = sub.add_parser("stage", help="One stage: the launch.stages arguments after the run directory.")
     stage.add_argument("--stage_gpus", type=int, default=8, help="GPUs the stage gets; 0 runs it on a CPU.")
     stage.add_argument("stage_args", nargs=argparse.REMAINDER, help="-- <stage> [stage flags]")
@@ -342,6 +365,10 @@ def build_runs_from_args(args: argparse.Namespace, code_root: Path) -> list[tupl
         return build_runs(
             args.run_name, args.tier, data, args.sweep, code_root, rounds=args.rounds, temperature=args.temperature
         )
+    if args.mode == "general":
+        base = args.base or resolve_base_model(code_root, TIERS["sft"])
+        steps = build_general_pipeline(base, args.models, gpus=args.eval_gpus, tp=args.tp, thinking=args.thinking)
+        return [(args.run_name, steps)]
     stage_args = args.stage_args[1:] if args.stage_args[:1] == ["--"] else args.stage_args
     if not stage_args:
         raise ValueError("stage needs the launch.stages arguments: stage -- <stage> [flags]")
