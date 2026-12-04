@@ -1,12 +1,12 @@
-"""Build a passage set: compose or load pieces, render each passage once (or cut it from a recording), cut it into the
-windows the note model reads, and write per split the window rows (step 1), the passage records with their reference
-scores (step 2) and, for val and test, the passage audio.
+"""Build a passage set: compose or load pieces, render each passage once (or cut it from a recording), read it with
+the note model, and write per split the passage records (features of the whole passage, reference notes and score)
+and, for val and test, the passage audio.
 
     python -m mtx.sheet.build --set mtx/sheet/sets/sheet-v1.json --out DIR [--data-root DIR] [--workers N]
 
 Sources: `sheet-generated` (composed per passage), `sheet-bach` (the music21 chorales, split by tune) and
 `sheet-guitarset` (recordings, with reference scores from their annotations; one passage per excerpt).
-Writes `<out>/<split>/{windows.jsonl,passages.jsonl}`, `<out>/<split>/audio/<id>.flac` for val and test, and
+Writes `<out>/<split>/passages.jsonl`, `<out>/<split>/audio/<id>.flac` for val and test, and
 `<out>/set.json`; the output appears only once complete. Every passage is a pure function of the set's seed and its id.
 """
 
@@ -39,18 +39,17 @@ from mtx.data.synth.fluid import FluidRenderer
 from mtx.data.synth.mixdown import PREROLL_S, render_window
 from mtx.data.synth.soundfonts import require_soundfonts
 from mtx.data.tokens import TOKENIZER_REPO, count_tokens, load_tokenizer
-from mtx.fmt import NOTE_MODEL_VERSION, build_messages, encode_notes, notes_from_seconds
+from mtx.fmt import NOTE_MODEL_VERSION, encode_notes, notes_from_seconds
 from mtx.sheet.compose import ComposedPiece, compose_piece
 from mtx.sheet.corpora import CorpusPiece, load_bach_chorales
 from mtx.sheet.guitarset import build_guitarset_score, resolve_guitarset_notes
 from mtx.sheet.passages import (
-    PASSAGE_WINDOWS,
-    WINDOW_FRAMES,
-    WINDOW_S,
+    PASSAGE_FRAMES,
+    PASSAGE_S,
     build_sheet_prompt,
     cut_passage_score,
+    encode_sheet_answer,
     renumber_bars,
-    stitch_window_notes,
 )
 from mtx.sheet.perform import perform_piece
 from mtx.sheet.score import encode_score
@@ -59,10 +58,8 @@ GENERATED_SOURCE = "sheet-generated"
 BACH_SOURCE = "sheet-bach"
 GUITARSET_SOURCE = "sheet-guitarset"
 GENERATED_LICENSE = "CC0-1.0"
-# Share of chorale tunes per split, by a hash of the tune, so every harmonization of a tune lands in one split.
 BACH_VAL_FRACTION, BACH_TEST_FRACTION = 0.1, 0.2  # of the chorale tunes; every harmonization of a tune shares one
 AUDIO_SPLITS = ("val", "test")  # splits whose passage audio is kept, for end-to-end runs from audio
-PASSAGE_S = PASSAGE_WINDOWS * WINDOW_S
 TASKS_PER_WORKER = 50
 
 _worker: dict = {}
@@ -243,28 +240,13 @@ def build_passage(
     session,
     tokenizer: Tokenizer,
 ) -> dict:
-    """One passage: its record, its window rows and its audio (FLAC bytes)."""
+    """One passage: its record (features, reference notes and score) and its audio (FLAC bytes)."""
     passage_id, passage = resolve_passage_audio(sheet_set, source, split, index, corpus, fluid, rooms)
-    window_samples = int(round(WINDOW_S * SAMPLE_RATE))
-    windows, window_notes = [], []
-    for k in range(PASSAGE_WINDOWS):
-        segment = pcm16_to_float(passage.pcm[k * window_samples : (k + 1) * window_samples])
-        frames_text = build_note_frames_text(segment, SAMPLE_RATE, WINDOW_FRAMES, session)
-        notes = notes_from_seconds(passage.events, passage.start_s + k * WINDOW_S, WINDOW_FRAMES)
-        window_notes.append(notes)
-        windows.append(
-            {
-                "id": f"{passage_id}:{k}",
-                "source": source,
-                "kind": passage.kind,
-                "n_frames": WINDOW_FRAMES,
-                "prompt": build_messages(frames_text, WINDOW_FRAMES, features_version=NOTE_MODEL_VERSION),
-                "target": encode_notes(notes),
-            }
-        )
-    oracle = stitch_window_notes(window_notes)
-    n_frames = PASSAGE_WINDOWS * WINDOW_FRAMES
-    prompt_tokens, target_tokens = count_tokens(tokenizer, [build_sheet_prompt(oracle, n_frames), passage.score_text])
+    frames_text = build_note_frames_text(pcm16_to_float(passage.pcm), SAMPLE_RATE, PASSAGE_FRAMES, session)
+    notes = notes_from_seconds(passage.events, passage.start_s, PASSAGE_FRAMES)
+    prompt_tokens, answer_tokens = count_tokens(
+        tokenizer, [build_sheet_prompt(frames_text), encode_sheet_answer(notes, passage.score_text)]
+    )
     record = {
         "id": passage_id,
         "source": source,
@@ -274,15 +256,15 @@ def build_passage(
         "license": passage.license,
         "start_s": passage.start_s,
         "duration_s": PASSAGE_S,
-        "n_frames": n_frames,
-        "windows": [w["id"] for w in windows],
+        "n_frames": PASSAGE_FRAMES,
+        "frames": frames_text,
+        "notes": encode_notes(notes),
         "score": passage.score_text,
-        "oracle_notes": encode_notes(oracle),
-        "oracle_prompt_tokens": prompt_tokens,
-        "target_tokens": target_tokens,
+        "prompt_tokens": prompt_tokens,
+        "answer_tokens": answer_tokens,
         "render": passage.render,
     }
-    return {"passage": record, "windows": windows, "flac": encode_flac(passage.pcm, SAMPLE_RATE)}
+    return {"passage": record, "flac": encode_flac(passage.pcm, SAMPLE_RATE)}
 
 
 def _run_job(job: tuple[str, Split, int]) -> dict:
@@ -316,19 +298,17 @@ def save_passage_set(
         for i in range(n)
     ]
     counts: dict[str, dict[str, int]] = {}
-    files: dict[tuple[str, str], object] = {}
+    files: dict[str, object] = {}
     init = (sheet_set, corpus, str(raw_root), str(rooms), tokenizer)
     with get_context("spawn").Pool(workers, _init_worker, init, maxtasksperchild=TASKS_PER_WORKER) as pool:
         for done, result in enumerate(pool.imap(_run_job, jobs, chunksize=4), 1):
             record = result["passage"]
             split = record["split"]
             split_dir = tmp / split
-            for name, rows in (("passages", [record]), ("windows", result["windows"])):
-                if (split, name) not in files:
-                    split_dir.mkdir(parents=True, exist_ok=True)
-                    files[(split, name)] = (split_dir / f"{name}.jsonl").open("w")
-                for row in rows:
-                    files[(split, name)].write(json.dumps(row) + "\n")
+            if split not in files:
+                split_dir.mkdir(parents=True, exist_ok=True)
+                files[split] = (split_dir / "passages.jsonl").open("w")
+            files[split].write(json.dumps(record) + "\n")
             if split in AUDIO_SPLITS:
                 audio_dir = split_dir / "audio"
                 audio_dir.mkdir(exist_ok=True)

@@ -276,20 +276,16 @@ def stage_eval(layout: RunLayout, args: argparse.Namespace) -> None:
 
 
 def stage_sheet_eval(layout: RunLayout, args: argparse.Namespace) -> None:
-    """Grade a model's scores, or the quantizer's (`--model quantizer`), on a sheet eval set of run_dir/data/eval."""
-    tag, model = ("quantizer", None) if args.model == "quantizer" else resolve_model(layout, args.model)
+    """Grade a model's sheet music on a sheet eval set of run_dir/data/eval."""
+    tag, model = resolve_model(layout, args.model)
     out = layout.eval_dir(tag, args.eval_set)
     if (out / "report.json").exists():
         print(f"skip: {out} has its report", flush=True)
         return
     eval_set = layout.data / "eval" / f"{args.eval_set}.jsonl"
     command = [sys.executable, "-m", "mtx.sheet.evaluate", "--eval_set", str(eval_set), "--output_dir", str(out)]
-    command += ["--max_tokens", str(args.max_tokens)]
-    if model is None:
-        command.append("--quantizer")
-    else:
-        model = fetch_checkpoint(model)
-        command += ["--model", model, "--gpus", args.gpus, "--tp", str(args.tp), *shlex.split(args.endpoint_args)]
+    command += ["--max_tokens", str(args.max_tokens), "--model", fetch_checkpoint(model)]
+    command += ["--gpus", args.gpus, "--tp", str(args.tp), *shlex.split(args.endpoint_args)]
     if args.limit:
         command += ["--limit", str(args.limit)]
     run_command(command)
@@ -460,12 +456,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--model", required=True, help="The trained model, as general-eval named it.")
     p.add_argument("--thinking", nargs="+", choices=sorted(THINKING_MODES), default=list(THINKING_MODES))
 
-    p = sub.add_parser("sheet-eval", help="Grade a model's (or the quantizer's) scores on a sheet eval set.")
-    p.add_argument(
-        "--model", required=True, help="sft, round-<n>, a Hub id / path, hf://models/<repo>/<tag>, quantizer."
-    )
+    p = sub.add_parser("sheet-eval", help="Grade a model's sheet music on a sheet eval set.")
+    p.add_argument("--model", required=True, help="sft, round-<n>, a Hub id / path, or hf://models/<repo>/<tag>.")
     p.add_argument("--eval_set", required=True, help="A sheet eval set name of run_dir/data/eval.")
-    p.add_argument("--max_tokens", type=int, default=6144)
+    p.add_argument("--max_tokens", type=int, default=8192)
     p.add_argument("--limit", type=int)
 
     for name in ("sample", "eval", "general-eval", "sheet-eval"):

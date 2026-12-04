@@ -79,9 +79,9 @@ def _validate_note(n: Note) -> None:
         raise ValueError(f"note out of range: {n}")
 
 
-def build_prompt(frames_text: str, n_frames: int, features_version: str = FORMAT_VERSION) -> str:
-    """The user message for one clip. The same text goes to the base model and the trained one."""
-    fields = {
+def build_prompt_fields(n_frames: int, features_version: str = FORMAT_VERSION) -> dict[str, str | int]:
+    """The values a prompt template fills, its input paragraph (`input`) among them."""
+    fields: dict[str, str | int] = {
         "fps": FPS,
         "frame_ms": 1000 // FPS,
         "n_frames": n_frames,
@@ -89,7 +89,12 @@ def build_prompt(frames_text: str, n_frames: int, features_version: str = FORMAT
         "midi_max": MIDI_MAX,
         "empty": EMPTY_ANSWER,
     }
-    return PROMPT_TEMPLATE.format(input=INPUTS[features_version].format(**fields), frames=frames_text, **fields)
+    return fields | {"input": INPUTS[features_version].format(**fields)}
+
+
+def build_prompt(frames_text: str, n_frames: int, features_version: str = FORMAT_VERSION) -> str:
+    """The user message for one clip. The same text goes to the base model and the trained one."""
+    return PROMPT_TEMPLATE.format(frames=frames_text, **build_prompt_fields(n_frames, features_version))
 
 
 def build_messages(

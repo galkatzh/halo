@@ -345,25 +345,24 @@ def test_sft_can_start_from_a_published_round_on_other_rows(monkeypatch: pytest.
     assert config["dataset"] == [str(layout.data / stages.SFT_ROWS)]
 
 
-def test_sheet_eval_grades_a_model_or_the_quantizer(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+def test_sheet_eval_grades_a_model_once(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     layout = RunLayout(tmp_path / "run")
     commands = []
     monkeypatch.setattr(stages, "run_command", lambda command, *, cwd=None: commands.append(command))
     monkeypatch.setattr(stages, "fetch_checkpoint", lambda checkpoint: f"/local/{checkpoint.rsplit('/', 1)[-1]}")
-    run = ["--run_dir", str(layout.root), "sheet-eval", "--eval_set", "sheet-test"]
-    stages.main([*run, "--model", "hf://models/ns/m/round-02", "--tp", "1"])
-    stages.main([*run, "--model", "quantizer"])
-    model_run, quantizer_run = commands
-    assert model_run[model_run.index("--model") + 1] == "/local/round-02"
-    assert model_run[model_run.index("--output_dir") + 1] == str(layout.eval_dir("ns__m__round-02", "sheet-test"))
-    assert model_run[model_run.index("--eval_set") + 1] == str(layout.data / "eval" / "sheet-test.jsonl")
-    assert "--quantizer" in quantizer_run and "--model" not in quantizer_run
-    assert quantizer_run[quantizer_run.index("--output_dir") + 1] == str(layout.eval_dir("quantizer", "sheet-test"))
+    run = ["--run_dir", str(layout.root), "sheet-eval", "--eval_set", "sheet-test", "--model", "hf://models/ns/m/sft"]
+    stages.main([*run, "--tp", "1"])
+    (command,) = commands
+    out = layout.eval_dir("ns__m__sft", "sheet-test")
+    assert command[command.index("--model") + 1] == "/local/sft"
+    assert command[command.index("--output_dir") + 1] == str(out)
+    assert command[command.index("--eval_set") + 1] == str(layout.data / "eval" / "sheet-test.jsonl")
+    assert command[command.index("--tp") + 1] == "1"
     # A finished grading is skipped.
-    (layout.eval_dir("quantizer", "sheet-test") / "report.json").parent.mkdir(parents=True)
-    (layout.eval_dir("quantizer", "sheet-test") / "report.json").write_text("{}")
-    stages.main([*run, "--model", "quantizer"])
-    assert len(commands) == 2
+    out.mkdir(parents=True)
+    (out / "report.json").write_text("{}")
+    stages.main(run)
+    assert len(commands) == 1
 
 
 def test_modal_command_builds_the_runs_hf_jobs_would():

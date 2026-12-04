@@ -1,10 +1,16 @@
-"""Passages: the reference score of a performed stretch, stitched window notes and the score prompt."""
+"""Passages: the reference score of a performed stretch, and the one-call prompt and answer over it."""
 
 from fractions import Fraction
 
 import pytest
-from mtx.fmt import Note, decode_notes
-from mtx.sheet.passages import build_sheet_messages, cut_passage_score, stitch_window_notes
+from mtx.fmt import Note, decode_notes, frames_from_prompt
+from mtx.sheet.passages import (
+    PASSAGE_FRAMES,
+    build_sheet_messages,
+    cut_passage_score,
+    encode_sheet_answer,
+    split_sheet_answer,
+)
 from mtx.sheet.score import Key, Meter, build_score, place_note
 from mtx.sheet.tempo_map import resolve_quarter_at, resolve_time_s
 
@@ -40,16 +46,20 @@ def test_cut_passage_measures_the_tempo_the_stretch_is_played_at():
     assert cut_passage_score(score, slower, 2.0, 20.0).tempo_qpm == 100
 
 
-def test_stitch_shifts_each_window_by_its_frames():
-    windows = [[Note(3, 60, 125)], [], [Note(0, 64, 10), Note(124, 67, 125)]]
-    assert stitch_window_notes(windows, 125) == [Note(3, 60, 125), Note(250, 64, 260), Note(374, 67, 375)]
-
-
-def test_sheet_prompt_carries_the_notes_and_the_target():
-    notes = [Note(3, 60, 20), Note(250, 64, 260)]
-    messages = build_sheet_messages(notes, 500, target="key C major")
+def test_sheet_prompt_carries_the_features_and_the_target():
+    messages = build_sheet_messages("0|60I\n499|64c", target="<notes>\nnone\n</notes>\nkey C major")
     prompt = messages[0]["content"]
-    body = prompt[prompt.index("<notes>\n") + len("<notes>\n") : prompt.rindex("\n</notes>")]
-    assert decode_notes(body).notes == notes
-    assert "20 s of music" in prompt and "multiple of 125" in prompt
-    assert messages[1] == {"role": "assistant", "content": "key C major"}
+    assert {t: [p.pitch for p in peaks] for t, peaks in frames_from_prompt(prompt).items()} == {0: [60], 499: [64]}
+    assert f"{PASSAGE_FRAMES} frames in total" in prompt and "Basic Pitch" in prompt and "`key <tonic>" in prompt
+    assert messages[1] == {"role": "assistant", "content": "<notes>\nnone\n</notes>\nkey C major"}
+
+
+def test_an_answer_splits_into_its_notes_and_its_score():
+    notes = [Note(3, 60, 20), Note(250, 64, 260)]
+    answer = encode_sheet_answer(notes, "key C major\nmeter 4/4\ntempo 120\n1 0 C4:1")
+    notes_text, score_text = split_sheet_answer(answer)
+    assert decode_notes(notes_text).notes == notes
+    assert score_text.strip() == "key C major\nmeter 4/4\ntempo 120\n1 0 C4:1"
+    # No closed notes block: the whole answer is read as the score, and no notes were written.
+    assert split_sheet_answer("key C major\nmeter 4/4") == ("", "key C major\nmeter 4/4")
+    assert split_sheet_answer("<notes>\n3 60 20\nkey C major") == ("", "<notes>\n3 60 20\nkey C major")
