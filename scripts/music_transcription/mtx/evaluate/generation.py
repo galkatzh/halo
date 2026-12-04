@@ -18,9 +18,6 @@ from pathlib import Path
 
 from mtx import fmt, score
 
-# Thinking off for SFT, sampling and eval alike: Halo renders an SFT answer as `<think></think>` + notes, which is
-# exactly what the template's generation prompt holds with thinking off, so the model continues with the notes.
-CHAT_TEMPLATE_KWARGS = {"enable_thinking": False}
 # Server-side trouble worth another attempt; any other HTTP error is a bad request and raises at once.
 RETRY_STATUS = frozenset({408, 429, 500, 502, 503, 504})
 
@@ -32,6 +29,9 @@ class SamplingParams:
     top_p: float
     max_tokens: int
     seed: int | None
+    # Off for SFT, sampling and eval alike: Halo renders an SFT answer as `<think></think>` + notes, which is exactly
+    # what the template's generation prompt holds with thinking off, so the model continues with the notes.
+    enable_thinking: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,7 +86,7 @@ class EndpointPool:
             "temperature": params.temperature,
             "top_p": params.top_p,
             "max_tokens": params.max_tokens,
-            "chat_template_kwargs": CHAT_TEMPLATE_KWARGS,
+            "chat_template_kwargs": {"enable_thinking": params.enable_thinking},
         }
         if params.seed is not None:
             payload["seed"] = params.seed
@@ -147,8 +147,10 @@ def generate_records(
     *,
     max_workers: int,
     log_every: int = 50,
+    score_record: Callable[[dict, Completions], dict] = score_completions,
 ) -> list[dict]:
-    """Records of every row, in row order: those `out_path` already holds, then the rest, generated and appended.
+    """Records of every row, in row order: those `out_path` already holds, then the rest, generated and appended;
+    `score_record` turns a row and its completions into the record.
 
     Raises the first request failure after cancelling the queued ones; the records written so far stay for a rerun.
     """
@@ -161,7 +163,7 @@ def generate_records(
     started = time.monotonic()
 
     def run(row: dict) -> None:
-        record = score_completions(row, complete(row, params))
+        record = score_record(row, complete(row, params))
         with lock:
             out.write(json.dumps(record, ensure_ascii=False) + "\n")
             out.flush()
