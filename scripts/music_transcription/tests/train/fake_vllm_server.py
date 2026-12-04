@@ -1,7 +1,9 @@
 """A stand-in for `vllm serve` in tests: `/v1/models` and `/v1/chat/completions`, stdlib only.
 
-Choice i of a request is the heuristic transcription with its last i notes cut, so a group's rewards differ. A request
-without thinking off is refused with 400, as the real check would be a silent quality loss.
+Choice i of a request is the heuristic transcription with its last i notes cut, so a group's rewards differ. A
+transcription request without thinking off is refused with 400, as the real check would be a silent quality loss.
+Any other prompt is answered `Answer: 7` (a number) or `Answer: A` (multiple choice), after a reasoning block when
+thinking is on, as the real server returns it without a reasoning parser.
 Started like the real CLI: python3 fake_vllm_server.py serve <model> --port <p> [vllm flags, ignored]
 """
 
@@ -24,6 +26,11 @@ def build_answers(prompt: str, n: int) -> list[str]:
     return ["\n".join(lines[: len(lines) - i]) or fmt.EMPTY_ANSWER for i in range(n)]
 
 
+def build_general_answer(prompt: str, *, thinking: bool) -> str:
+    answer = "Answer: A" if "\nA. " in prompt else "Answer: 7"
+    return f"Let me think: 3 + 5.</think>{answer}" if thinking else answer
+
+
 class FakeVllmHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path != "/v1/models":
@@ -34,10 +41,15 @@ class FakeVllmHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.requests.append(body)
-        if body.get("chat_template_kwargs") != {"enable_thinking": False}:
+        prompt = body["messages"][-1]["content"]
+        thinking = body.get("chat_template_kwargs", {}).get("enable_thinking")
+        if _N_FRAMES.search(prompt) is None:
+            answers = [build_general_answer(prompt, thinking=thinking is not False)] * body["n"]
+        elif thinking is not False:
             self._send(400, {"error": "thinking must be off"})
             return
-        answers = build_answers(body["messages"][-1]["content"], body["n"])
+        else:
+            answers = build_answers(prompt, body["n"])
         choices = [
             {"index": i, "message": {"role": "assistant", "content": a}, "finish_reason": "stop"}
             for i, a in reversed(list(enumerate(answers)))

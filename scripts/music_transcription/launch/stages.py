@@ -1,10 +1,11 @@
 """Run one stage of a music-transcription run against its run directory, inside the image the stage needs.
 
   PYTHONPATH=<repo>/scripts/music_transcription:$PYTHONPATH python3 -m launch.stages --run_dir <dir> <stage> [...]
-Stages: convert, pull-data, push-data, check-recipes (Halo image: pyarrow, Halo); sft, grpo (Halo image, torchrun
-from --halo_root); sample, eval (vLLM image); heuristic, push-model, pull-model, publish-model (either). A finished stage leaves
-`done.json` (eval: `report.json`) and is skipped when run again; sft and grpo resume from their last complete
-checkpoint, sample and eval from the prompts already written. Hub repos are named by flag and must already exist.
+Stages: convert, pull-data, push-data, check-recipes, general-data (Halo image: pyarrow, Halo); sft, grpo (Halo image,
+torchrun from --halo_root); sample, eval, general-eval (vLLM image); heuristic, push-model, pull-model, publish-model,
+general-compare (either). A finished stage leaves `done.json` (eval: `report.json`) and is skipped when run again; sft
+and grpo resume from their last complete checkpoint, sample and eval from the prompts already written. Hub repos are
+named by flag and must already exist.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from pathlib import Path
 
 import yaml
 from huggingface_hub import HfApi, RepoFile, snapshot_download
+from mtx.evaluate.general import SETS_MANIFEST, THINKING_MODES, resolve_mode_dir
 from mtx.evaluate.generation import load_jsonl
 from mtx.rl.rounds import RunLayout, load_done, resolve_policy, save_done, select_round_prompts
 from mtx.train.checkpoints import find_last_checkpoint, verify_servable
@@ -39,6 +41,7 @@ DATA_MANIFEST = "manifest.json"
 SFT_ROWS = "sft.jsonl"
 RL_PROMPTS = "rl_prompts.jsonl"
 ROUND_PROMPTS = "prompts.jsonl"
+GENERAL_SETS = "general"  # the general-regression rows, under the run's data directory
 # What `convert --build_repo` downloads of a clip build: the eval set ids and the shards, as the build directory has them.
 CLIP_BUILD_PATTERNS = ["eval_sets.json", "*/part-*.parquet"]
 # What a policy upload carries: the servable checkpoint, not the resume adapter or a torn save.
@@ -95,6 +98,8 @@ def resolve_model(layout: RunLayout, ref: str) -> tuple[str, str]:
     elif m := _ROUND_REF.match(ref):
         source = layout.grpo(int(m.group(1)))
         ref = f"round-{int(m.group(1)):02d}"
+    elif m := _HUB_CHECKPOINT.match(ref):
+        return f"{m.group(1).replace('/', '__')}__{m.group(2)}", ref
     else:
         return ref.strip("/").replace("/", "__"), ref
     done = load_done(source)
@@ -266,6 +271,37 @@ def stage_eval(layout: RunLayout, args: argparse.Namespace) -> None:
     run_command(command)
 
 
+def stage_general_data(layout: RunLayout, args: argparse.Namespace) -> None:
+    out = layout.data / GENERAL_SETS
+    if (out / SETS_MANIFEST).exists():
+        print(f"skip: {out} is built", flush=True)
+        return
+    run_command([sys.executable, "-m", "mtx.evaluate.general_sets", "--out_dir", str(out)])
+
+
+def stage_general_eval(layout: RunLayout, args: argparse.Namespace) -> None:
+    tag, model = resolve_model(layout, args.model)
+    root = layout.eval_root(tag)
+    if all((resolve_mode_dir(root, mode) / "report.json").exists() for mode in args.thinking):
+        print(f"skip: {root} has the general reports", flush=True)
+        return
+    command = [sys.executable, "-m", "mtx.evaluate.general", "run", "--model", fetch_checkpoint(model)]
+    command += ["--sets_dir", str(layout.data / GENERAL_SETS), "--output_root", str(root)]
+    command += ["--thinking", *args.thinking]
+    command += ["--gpus", args.gpus, "--tp", str(args.tp), *shlex.split(args.endpoint_args)]
+    if args.limit:
+        command += ["--limit", str(args.limit)]
+    run_command(command)
+
+
+def stage_general_compare(layout: RunLayout, args: argparse.Namespace) -> None:
+    (base_tag, _), (tag, _) = resolve_model(layout, args.base), resolve_model(layout, args.model)
+    command = [sys.executable, "-m", "mtx.evaluate.general", "compare"]
+    command += ["--base_root", str(layout.eval_root(base_tag)), "--trained_root", str(layout.eval_root(tag))]
+    command += ["--output_dir", str(layout.eval_root(tag) / f"general-vs-{base_tag}"), "--thinking", *args.thinking]
+    run_command(command)
+
+
 def stage_push_model(layout: RunLayout, args: argparse.Namespace) -> None:
     tag, checkpoint = resolve_model(layout, args.model)
     checkpoint = fetch_checkpoint(checkpoint)
@@ -336,6 +372,9 @@ STAGES = {
     "push-model": stage_push_model,
     "pull-model": stage_pull_model,
     "publish-model": stage_publish_model,
+    "general-data": stage_general_data,
+    "general-eval": stage_general_eval,
+    "general-compare": stage_general_compare,
 }
 
 
@@ -383,7 +422,17 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--eval_set", required=True, help="An eval set name of run_dir/data/eval.")
         p.add_argument("--limit", type=int)
 
-    for name in ("sample", "eval"):
+    sub.add_parser("general-data", help="GSM8K and MMLU rows of the general-regression check -> run_dir/data.")
+    p = sub.add_parser("general-eval", help="Score a model on the general-regression check, per thinking mode.")
+    p.add_argument("--model", required=True, help="sft, round-<n>, a Hub id / path, or hf://models/<repo>/<tag>.")
+    p.add_argument("--thinking", nargs="+", choices=sorted(THINKING_MODES), default=list(THINKING_MODES))
+    p.add_argument("--limit", type=int, help="Items per benchmark (smoke runs).")
+    p = sub.add_parser("general-compare", help="Paired bootstrap of a model's general scores against the base's.")
+    p.add_argument("--base", required=True, help="The base model, as general-eval named it.")
+    p.add_argument("--model", required=True, help="The trained model, as general-eval named it.")
+    p.add_argument("--thinking", nargs="+", choices=sorted(THINKING_MODES), default=list(THINKING_MODES))
+
+    for name in ("sample", "eval", "general-eval"):
         p = sub.choices[name]
         p.add_argument("--gpus", default="all")
         p.add_argument("--tp", type=int, default=2)
