@@ -130,10 +130,32 @@ def run_training(
     print(f"export: {checkpoint}", flush=True)
 
 
-def stage_convert(layout: RunLayout, args: argparse.Namespace) -> None:
-    if (layout.data / DATA_MANIFEST).exists():
-        print(f"skip: {layout.data} is converted", flush=True)
+def verify_finished_sampling(done: dict, round_index: int, temperature: float) -> None:
+    """Raise when the round's finished samples were drawn at another temperature than the one asked for now."""
+    drawn = done.get("sampling", {}).get("temperature")
+    if drawn is not None and drawn != temperature:
+        raise ValueError(
+            f"round {round_index} was sampled at temperature {drawn}, and this run asks {temperature}: pass the "
+            "temperatures the run's rounds were sampled at, or sample in a run of another name"
+        )
+
+
+def verify_round_loss_type(config_path: Path, round_index: int, loss_type: str) -> None:
+    """Raise when the round's config, written when it started training, names another loss type: a finished or
+    interrupted round would be skipped or resumed under a loss it was not trained with."""
+    if not config_path.exists():
         return
+    trained = yaml.safe_load(config_path.read_text()).get("loss_type")
+    if trained != loss_type:
+        raise ValueError(
+            f"round {round_index} of this run trains with loss_type {trained} ({config_path}), and this run asks "
+            f"{loss_type}: pass the loss types its rounds trained with, or train in a run of another name"
+        )
+
+
+def stage_convert(layout: RunLayout, args: argparse.Namespace) -> None:
+    """Convert the clip build into the run's datasets; on a converted run, add only the split eval sets it lacks."""
+    converted = (layout.data / DATA_MANIFEST).exists()
     build_dir = args.build_dir
     if args.build_repo:
         build_dir = layout.root / "clips"
@@ -145,6 +167,8 @@ def stage_convert(layout: RunLayout, args: argparse.Namespace) -> None:
             allow_patterns=CLIP_BUILD_PATTERNS,
         )
     command = [sys.executable, "-m", "mtx.train.convert", "--build_dir", str(build_dir), "--out_dir", str(layout.data)]
+    if converted:
+        command.append("--add_split_eval_sets")
     run_command(command + shlex.split(args.convert_args))
 
 
@@ -176,7 +200,8 @@ def stage_sft(layout: RunLayout, args: argparse.Namespace) -> None:
 
 def stage_sample(layout: RunLayout, args: argparse.Namespace) -> None:
     out = layout.samples(args.round)
-    if load_done(out):
+    if done := load_done(out):
+        verify_finished_sampling(done, args.round, args.temperature)
         print(f"skip: {out} is done", flush=True)
         return
     policy = resolve_policy(layout, args.round)
@@ -199,7 +224,13 @@ def stage_sample(layout: RunLayout, args: argparse.Namespace) -> None:
 
 
 def stage_grpo(layout: RunLayout, args: argparse.Namespace) -> None:
+    if any(s.startswith("loss_type=") for s in args.set):
+        raise ValueError("grpo takes the loss type as --loss_type, which the run's config records; not --set")
     out = layout.grpo(args.round)
+    config_path = layout.configs / f"round-{args.round:02d}-grpo.yaml"
+    recipe = CODE_ROOT / args.recipe
+    loss_type = args.loss_type or yaml.safe_load(recipe.read_text())["loss_type"]
+    verify_round_loss_type(config_path, args.round, loss_type)
     if load_done(out):
         print(f"skip: {out} is done", flush=True)
         return
@@ -207,8 +238,8 @@ def stage_grpo(layout: RunLayout, args: argparse.Namespace) -> None:
     if not load_done(layout.samples(args.round)):
         raise FileNotFoundError(f"round {args.round} has no finished samples in {rows.parent}: run sample first")
     values = {"model_name_or_path": fetch_checkpoint(resolve_policy(layout, args.round)), "dataset": [str(rows)]}
-    config_path = layout.configs / f"round-{args.round:02d}-grpo.yaml"
-    run_training(args, "scripts/training/grpo/offline.py", CODE_ROOT / args.recipe, config_path, values, out)
+    values["loss_type"] = loss_type
+    run_training(args, "scripts/training/grpo/offline.py", recipe, config_path, values, out)
 
 
 def stage_eval(layout: RunLayout, args: argparse.Namespace) -> None:
@@ -372,6 +403,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--halo_root", default="/workspace", help="Halo checkout torchrun starts from (the image's).")
         if name == "grpo":
             p.add_argument("--round", type=int, required=True)
+            p.add_argument("--loss_type", help="Halo offline-GRPO loss_type in place of the recipe's.")
 
     p = sub.add_parser("sample", help="Serve the round's policy and sample its GRPO groups.")
     p.add_argument("--round", type=int, required=True)

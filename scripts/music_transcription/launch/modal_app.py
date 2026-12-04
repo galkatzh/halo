@@ -2,18 +2,20 @@
 Volume holding every run, the Hub token from a Modal secret, the run itself driven by a CPU function on Modal.
 
   cd scripts/music_transcription
-  modal run --detach -m launch.modal_app::main --tier tier1 --run-name t1 --build-repo <org>/<clip build>
-  modal run -m launch.modal_app::stage --run-name t1 --stage-args "eval --model sft --eval_set eval-mini"
-Read at import, so set them alike for every `modal run` of one run: MTX_MODAL_GPU (H100, H200 or B200; default
-H200), MTX_MODAL_VOLUME (default mtx-runs), MTX_MODAL_HF_SECRET (a secret holding HF_TOKEN; default none, so
-public downloads run anonymously and the Hub-writing stages fail for want of a token) and MTX_MODAL_STAGE_TIMEOUT_H
-(each container's limit in hours; default 24, Modal's maximum: set it low on smoke runs so a hang costs little).
-Rerunning a command resumes its run: finished stages are skipped. Use Modal's image builder 2025.06 or newer, which
-keeps its runtime apart from the images' Python packages.
+  modal run --detach -m launch.modal_app --command "--run_name t1 tier tier1 --build_repo <org>/<clip build>"
+  modal run -m launch.modal_app --command "--run_name t1 stage --stage_gpus 2 -- eval --model sft --eval_set val"
+--command takes what launch.hf_jobs takes after its own flags (`launch.plan.add_run_args`); a --build_dir is a path
+on the Volume, under /vol. Read at import, so set them alike for every `modal run` of one run: MTX_MODAL_GPU (H100,
+H200 or B200; default H200), MTX_MODAL_VOLUME (default mtx-runs), MTX_MODAL_HF_SECRET (a secret holding HF_TOKEN;
+default none, so public downloads run anonymously and the Hub-writing stages fail for want of a token) and
+MTX_MODAL_STAGE_TIMEOUT_H (a cap on each container's timeout, in hours, over the stage's own; default 24, Modal's
+maximum). Rerunning a command resumes its run: finished stages are skipped. Use Modal's image builder 2025.06 or
+newer, which keeps its runtime apart from the images' Python packages.
 """
 
 from __future__ import annotations
 
+import argparse
 import os
 import shlex
 import subprocess
@@ -28,9 +30,9 @@ from launch.plan import (
     IMAGE_PYTHONPATH,
     TIERS,
     VLLM_IMAGE,
-    DataSource,
     StageCall,
-    build_runs,
+    add_run_args,
+    build_runs_from_args,
     run_pipeline,
 )
 
@@ -112,11 +114,17 @@ def run_cpu(argv: list[str]) -> None:
     _run_stage(argv)
 
 
+def resolve_timeout_s(call: StageCall) -> int:
+    """The call's container timeout: the stage's own, capped by MTX_MODAL_STAGE_TIMEOUT_H and Modal's one day."""
+    return min(call.timeout_hours * 3600, STAGE_TIMEOUT_S, DAY_S)
+
+
 def _spawn(call: StageCall, run_dir: str) -> modal.FunctionCall:
+    timeout = resolve_timeout_s(call)
     if not call.gpus:
-        return run_cpu.spawn(call.argv(run_dir))
+        return run_cpu.with_options(timeout=timeout).spawn(call.argv(run_dir))
     function = run_vllm_gpu if call.image == "vllm" else run_halo_gpu
-    return function.with_options(gpu=f"{GPU_TYPE}:{call.gpus}").spawn(call.argv(run_dir))
+    return function.with_options(gpu=f"{GPU_TYPE}:{call.gpus}", timeout=timeout).spawn(call.argv(run_dir))
 
 
 @app.function(image=halo_image, cpu=1, timeout=DAY_S)
@@ -126,29 +134,16 @@ def orchestrate(run_name: str, steps: list[list[StageCall]]) -> None:
     run_pipeline(steps, lambda call: _spawn(call, run_dir), lambda handle: handle.get())
 
 
-@app.local_entrypoint()
-def main(
-    tier: str,
-    run_name: str,
-    data_repo: str = "",
-    build_repo: str = "",
-    build_dir: str = "",
-    revision: str = "",
-    sweep: str = "",
-) -> None:
-    """A tier, or one run per sweep value side by side (`[sft:|grpo:]key=v1,v2`), each on its own nodes.
+def parse_command(command: str) -> argparse.Namespace:
+    """`--run_name <run> tier ...` or `--run_name <run> stage ...`, as `launch.plan.build_runs_from_args` reads it."""
+    parser = argparse.ArgumentParser(prog="modal run -m launch.modal_app --command")
+    parser.add_argument("--run_name", required=True, help="The run's directory under /vol/runs on the Volume.")
+    add_run_args(parser)
+    return parser.parse_args(shlex.split(command))
 
-    --build-dir is a path on the Volume, under /vol.
-    """
-    data = DataSource(data_repo or None, build_repo or None, build_dir or None, revision or None)
-    runs = build_runs(run_name, tier, data, sweep or None, REPO_ROOT)
+
+@app.local_entrypoint()
+def main(command: str) -> None:
+    """A tier, one run per sweep value side by side, or one stage; each run driven by `orchestrate` on Modal."""
+    runs = build_runs_from_args(parse_command(command), REPO_ROOT)
     modal.FunctionCall.gather(*(orchestrate.spawn(name, steps) for name, steps in runs))
-
-
-@app.local_entrypoint()
-def stage(run_name: str, stage_args: str, gpus: int = 8) -> None:
-    """One stage of a run: the launch.stages arguments after the run directory, as one string; --gpus 0 for CPU."""
-    argv = shlex.split(stage_args)
-    if not argv:
-        raise ValueError("--stage-args must name a stage")
-    _spawn(StageCall(argv[0], tuple(argv[1:]), gpus), f"{VOLUME_ROOT}/runs/{run_name}").get()
