@@ -55,6 +55,12 @@ class Meter:
     def bar_quarters(self) -> Fraction:
         return Fraction(4 * self.numerator, self.denominator)
 
+    @property
+    def beat_quarters(self) -> Fraction:
+        """One beat in quarters: a dotted quarter in compound meters (6/8, 9/8, 12/8)."""
+        compound = self.denominator == 8 and self.numerator % 3 == 0 and self.numerator > 3
+        return Fraction(3, 2) if compound else Fraction(4, self.denominator)
+
     def __str__(self) -> str:
         return f"{self.numerator}/{self.denominator}"
 
@@ -98,6 +104,14 @@ def key_fifths(key: Key) -> int:
     letter, alter = key.tonic[0], ACCIDENTALS[key.tonic[1:]]
     fifths = SHARP_ORDER.index(letter) - 1 + 7 * alter
     return fifths - 3 if key.mode == "minor" else fifths
+
+
+def key_from_fifths(fifths: int, mode: Mode) -> Key:
+    """The key whose signature holds `fifths` sharps (negative: flats): (2, major) -> D major, (-4, minor) -> F minor."""
+    if abs(fifths) > MAX_FIFTHS:
+        raise ValueError(f"a key signature holds at most {MAX_FIFTHS} sharps or flats, not {fifths}")
+    step = fifths + (3 if mode == "minor" else 0) + 1  # place of the tonic on the line of fifths from F
+    return Key(SHARP_ORDER[step % 7] + _ACCIDENTAL_TEXT[step // 7], mode)
 
 
 def tonic_pc(key: Key) -> int:
