@@ -224,10 +224,6 @@ def estimate_meter(notes: list[PerformedNote], beats: np.ndarray) -> tuple[Meter
     return SIMPLE_METERS[g], beats, phase
 
 
-def _beat_quarters(meter: Meter) -> Fraction:
-    return Fraction(3, 2) if meter == COMPOUND_METER else Fraction(4, meter.denominator)
-
-
 def _resolve_duration(performed_q: float) -> Fraction:
     """The written length nearest, on a log scale, to a performed length lengthened by the usual articulation."""
     target = max(performed_q, 1e-3) / ARTICULATION
@@ -246,7 +242,7 @@ def quantize_to_beats(
     beat index `downbeat`, bar 1 being the bar of the first note, pitches spelled in `key`."""
     if not notes:
         return build_score(key, meter, tempo_qpm, ())
-    beat_q = _beat_quarters(meter)
+    beat_q = meter.beat_quarters
     per_bar = int(meter.bar_quarters / beat_q)
     grid = COMPOUND_GRID if meter == COMPOUND_METER else SIMPLE_GRID
     onsets = resolve_beat_positions(np.array([n[0] for n in notes]), beats)
@@ -278,5 +274,5 @@ def build_quantized_score(notes: list[PerformedNote]) -> Score:
     env = build_onset_envelope(notes)
     meter, beats, downbeat = estimate_meter(notes, track_beats(env, estimate_beat_period(env)))
     beat_bpm = 60.0 / float(np.median(np.diff(beats)))
-    tempo = int(np.clip(round(beat_bpm * float(_beat_quarters(meter))), *TEMPO_RANGE))
+    tempo = int(np.clip(round(beat_bpm * float(meter.beat_quarters)), *TEMPO_RANGE))
     return quantize_to_beats(notes, beats, meter, downbeat, estimate_key(notes), tempo)

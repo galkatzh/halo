@@ -4,13 +4,8 @@ from fractions import Fraction
 
 import pytest
 from mtx.fmt import Note, decode_notes
-from mtx.sheet.passages import (
-    build_sheet_messages,
-    cut_passage_score,
-    resolve_quarter_at,
-    resolve_seconds_at,
-    stitch_window_notes,
-)
+from mtx.sheet.passages import build_sheet_messages, cut_passage_score, stitch_window_notes
+from mtx.sheet.perform import resolve_quarter_at, resolve_time_s
 from mtx.sheet.score import Key, Meter, build_score, place_note
 
 
@@ -21,7 +16,7 @@ def _steady(qpm: float, n_quarters: int) -> tuple[float, ...]:
 def test_time_maps_invert_each_other_on_an_uneven_performance():
     times = (0.0, 0.5, 1.1, 1.6, 2.4)
     for q in (Fraction(0), Fraction(1, 3), Fraction(5, 2), Fraction(7, 2)):
-        assert resolve_quarter_at(resolve_seconds_at(q, times), times) == pytest.approx(float(q))
+        assert resolve_quarter_at(times, resolve_time_s(times, q)) == pytest.approx(float(q))
 
 
 def test_cut_passage_keeps_the_notes_played_inside_and_renumbers_bars():

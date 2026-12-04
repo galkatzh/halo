@@ -80,10 +80,8 @@ def score_key(ref: Key, est: Key) -> float:
 
 
 def _beat(meter: Meter) -> tuple[Fraction, int]:
-    """(beat length in quarters, beats per bar); 6/8, 9/8, 12/8 count dotted quarters."""
-    if meter.denominator == 8 and meter.numerator % 3 == 0 and meter.numerator > 3:
-        return Fraction(3, 2), meter.numerator // 3
-    return Fraction(4, meter.denominator), meter.numerator
+    """(beat length in quarters, beats per bar)."""
+    return meter.beat_quarters, int(meter.bar_quarters / meter.beat_quarters)
 
 
 def score_meter(ref: Meter, est: Meter) -> float:
