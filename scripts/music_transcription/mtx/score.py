@@ -58,14 +58,14 @@ def count_matched_notes(ref: list[Note], est: list[Note], *, with_offset: bool, 
                 continue
             row.append(j)
         candidates.append(row)
-    return _maximum_matching(candidates, len(est))
+    return len(resolve_maximum_matching(candidates, len(est)))
 
 
-def _maximum_matching(candidates: list[list[int]], n_right: int) -> int:
-    """Maximum bipartite matching by BFS augmenting paths; `candidates[i]` lists right nodes of left node i."""
+def resolve_maximum_matching(candidates: list[list[int]], n_right: int) -> list[tuple[int, int]]:
+    """A maximum bipartite matching by BFS augmenting paths, as `(left, right)` pairs sorted by left node;
+    `candidates[i]` lists the right nodes left node i may take, preferred first."""
     match_right = [-1] * n_right
     match_left = [-1] * len(candidates)
-    matched = 0
     for start in range(len(candidates)):
         parent: dict[int, int] = {}  # right node -> the left node that reached it
         queue = deque([start])
@@ -93,11 +93,10 @@ def _maximum_matching(candidates: list[list[int]], n_right: int) -> int:
             j_next = match_left[i]
             match_left[i], match_right[j] = j, i
             j = j_next
-        matched += 1
-    return matched
+    return [(i, j) for i, j in enumerate(match_left) if j >= 0]
 
 
-def _prf(matched: int, n_ref: int, n_est: int) -> tuple[float, float, float]:
+def resolve_prf(matched: int, n_ref: int, n_est: int) -> tuple[float, float, float]:
     if n_ref == 0 and n_est == 0:
         return 1.0, 1.0, 1.0
     precision = matched / n_est if n_est else 0.0
@@ -112,10 +111,10 @@ def _active_cells(notes: list[Note], n_frames: int) -> set[tuple[int, int]]:
 
 def score_notes(ref: list[Note], est: list[Note], n_frames: int, *, fps: int = FPS) -> Scores:
     """Note, note-with-offset and frame metrics of `est` against `ref`; both empty scores 1 everywhere."""
-    note = _prf(count_matched_notes(ref, est, with_offset=False, fps=fps), len(ref), len(est))
-    note_off = _prf(count_matched_notes(ref, est, with_offset=True, fps=fps), len(ref), len(est))
+    note = resolve_prf(count_matched_notes(ref, est, with_offset=False, fps=fps), len(ref), len(est))
+    note_off = resolve_prf(count_matched_notes(ref, est, with_offset=True, fps=fps), len(ref), len(est))
     ref_cells, est_cells = _active_cells(ref, n_frames), _active_cells(est, n_frames)
-    frame = _prf(len(ref_cells & est_cells), len(ref_cells), len(est_cells))
+    frame = resolve_prf(len(ref_cells & est_cells), len(ref_cells), len(est_cells))
     return Scores(*note, *note_off, *frame, len(ref), len(est), 0, 0, True)
 
 
