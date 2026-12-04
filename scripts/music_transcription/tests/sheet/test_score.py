@@ -11,6 +11,7 @@ from mtx.sheet.score import (
     decode_score,
     encode_score,
     key_fifths,
+    key_from_fifths,
     place_note,
     spell_pitch,
     spelling_to_midi,
@@ -110,3 +111,27 @@ def test_decode_rejects_a_key_past_seven_accidentals_and_a_conflicting_header():
     parsed = decode_score("key G# major\nkey C major\nmeter 4/4\ntempo 90\ntempo 91\n1 0 C4:1")
     assert parsed.ok and parsed.n_bad_lines == 2
     assert parsed.score.key == Key("C", "major") and parsed.score.tempo_qpm == 90
+
+
+def test_key_from_fifths_inverts_key_fifths():
+    for mode in ("major", "minor"):
+        for fifths in range(-7, 8):
+            assert key_fifths(key_from_fifths(fifths, mode)) == fifths
+    assert key_from_fifths(2, "major") == Key("D", "major")
+    assert key_from_fifths(-4, "minor") == Key("F", "minor")
+    with pytest.raises(ValueError, match="at most 7"):
+        key_from_fifths(8, "major")
+
+
+@pytest.mark.parametrize(
+    ("meter", "beat"),
+    [
+        (Meter(6, 8), Fraction(3, 2)),
+        (Meter(12, 8), Fraction(3, 2)),
+        (Meter(3, 4), 1),
+        (Meter(2, 2), 2),
+        (Meter(3, 8), Fraction(1, 2)),
+    ],
+)
+def test_beat_quarters_groups_compound_meters_in_dotted_quarters(meter, beat):
+    assert meter.beat_quarters == beat

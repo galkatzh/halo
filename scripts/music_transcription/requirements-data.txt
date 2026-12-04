@@ -10,6 +10,7 @@ soxr>=0.5
 pyarrow>=19
 pretty_midi>=0.2.10
 mido>=1.3
+music21>=9.3  # the Bach chorales of its corpus, as real scores (mtx.sheet.corpora)
 pyyaml>=6  # Slakh metadata
 pyfluidsynth>=1.3.4
 pedalboard>=0.9.16  # effects and the MP3 codec round trip
