@@ -5,18 +5,30 @@ the key is read from), then the frames of each bar's beats (what bar positions a
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 
-from mtx.fmt import FPS, NOTE_MODEL_VERSION, Note, build_messages, decode_frames, encode_frames, encode_notes
+from mtx.fmt import (
+    FPS,
+    NOTE_MODEL_VERSION,
+    Note,
+    build_messages,
+    decode_frames,
+    decode_notes,
+    encode_frames,
+    encode_notes,
+)
 from mtx.sheet.passages import PASSAGE_FRAMES
 
 WINDOW_FRAMES = 125  # the 5 s clips the note model was trained on
 PASSAGE_WINDOWS = PASSAGE_FRAMES // WINDOW_FRAMES
+WINDOW_ID = "{passage}#{k}"  # the id of a passage's window k in pass-1 rows
 PITCH_CLASSES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 CLASSES_PREFIX, BAR_PREFIX, KEY_PREFIX = "classes", "bar", "key"
+# What a second-pass prompt says its input is: the joined window notes of a passage.
+NOTES_INPUT = "The input is the notes a transcription model heard in {seconds:g} s of music: one note per line as `onset pitch offset`, the frame where the note starts, its MIDI pitch, and the frame where it ends, at {fps} frames per second ({frame_ms} ms per frame), frame 0 being the start of the passage. The transcription makes mistakes: notes can be missing or extra and times are approximate. It was made in pieces of {window_frames} frames, so a note held across a multiple of {window_frames} may end there."
 ENGRAVE_PROMPT_TEMPLATE = """Write the sheet music of the passage below.
 
-The input is the notes a transcription model heard in {seconds:g} s of music: one note per line as `onset pitch offset`, the frame where the note starts, its MIDI pitch, and the frame where it ends, at {fps} frames per second ({frame_ms} ms per frame), frame 0 being the start of the passage. The transcription makes mistakes: notes can be missing or extra and times are approximate. It was made in pieces of {window_frames} frames, so a note held across a multiple of {window_frames} may end there.
+{notes_input}
 
 Work in two steps, then write the score.
 1. Count the input's notes of each pitch class: `classes` then `<class>:<count>` for {classes}.
@@ -91,13 +103,26 @@ def split_engrave_answer(text: str) -> tuple[str, str]:
     return "", text
 
 
+def describe_notes_input(n_frames: int) -> str:
+    """The paragraph of a second-pass prompt that describes its input notes."""
+    return NOTES_INPUT.format(seconds=n_frames / FPS, fps=FPS, frame_ms=1000 // FPS, window_frames=WINDOW_FRAMES)
+
+
+def resolve_passage_notes(passage_id: str, window_answers: Mapping[str, str]) -> list[Note]:
+    """The notes pass 1 wrote for a passage's windows, joined; raises when it answered none of one window."""
+    windows = []
+    for k in range(PASSAGE_WINDOWS):
+        window_id = WINDOW_ID.format(passage=passage_id, k=k)
+        if window_id not in window_answers:
+            raise KeyError(f"pass 1 has no answer for {window_id}")
+        windows.append(decode_notes(window_answers[window_id], WINDOW_FRAMES).notes)
+    return stitch_window_notes(windows)
+
+
 def build_engrave_prompt(notes: Iterable[Note], n_frames: int = PASSAGE_FRAMES) -> str:
     """The user message asking for the score of a passage of `n_frames` frames from its transcribed notes."""
     return ENGRAVE_PROMPT_TEMPLATE.format(
-        seconds=n_frames / FPS,
-        fps=FPS,
-        frame_ms=1000 // FPS,
-        window_frames=WINDOW_FRAMES,
+        notes_input=describe_notes_input(n_frames),
         n_frames=n_frames,
         classes=", ".join(PITCH_CLASSES),
         notes=encode_notes(notes),

@@ -126,12 +126,22 @@ class Part:
 
 
 @dataclass(frozen=True, slots=True)
+class HarmonySpan:
+    """One chord of a piece's progression: where it holds, in quarters from the start of bar 1, and its tones."""
+
+    start_q: Fraction
+    end_q: Fraction
+    tones: tuple[int, ...]  # pitch classes, root first
+
+
+@dataclass(frozen=True, slots=True)
 class ComposedPiece:
     key: Key
     meter: Meter
     tempo_qpm: int
     parts: tuple[Part, ...]
     phrase_ends_q: tuple[Fraction, ...] = ()  # where phrases end in cadences, for the performer's ritardando
+    harmony: tuple[HarmonySpan, ...] = ()  # the progression the parts were written over; none for a corpus piece
 
     @property
     def score(self) -> Score:
@@ -141,13 +151,6 @@ class ComposedPiece:
     def end_q(self) -> Fraction:
         """When the last note ends, in quarters from the start of bar 1."""
         return max(quarter_onset(n, self.meter) + n.duration for p in self.parts for n in p.notes)
-
-
-@dataclass(frozen=True, slots=True)
-class _Chord:
-    start_q: Fraction
-    end_q: Fraction
-    tones: tuple[int, ...]  # pitch classes, root first
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,7 +180,7 @@ def _chord_tones(key: Key, degree: int, seventh: bool) -> tuple[int, ...]:
     return tuple((tonic_pc(key) + scale[(degree + 2 * i) % 7]) % 12 for i in range(size))
 
 
-def _scale_pcs(key: Key, chord: _Chord) -> set[int]:
+def _scale_pcs(key: Key, chord: HarmonySpan) -> set[int]:
     """The key's scale, with minor's 7th raised over a chord that holds the leading tone."""
     tonic = tonic_pc(key)
     pcs = {(tonic + s) % 12 for s in SCALES[key.mode]}
@@ -200,12 +203,14 @@ def _next_degree(rng: np.random.Generator, mode: Mode, degree: int) -> int:
     return int(_choose(rng, options, weights))
 
 
-def _harmony(rng: np.random.Generator, key: Key, meter: Meter, n_bars: int) -> tuple[list[_Chord], list[Fraction]]:
+def _harmony(
+    rng: np.random.Generator, key: Key, meter: Meter, n_bars: int
+) -> tuple[list[HarmonySpan], list[Fraction]]:
     """Chords bar by bar, phrase by phrase: half cadences close antecedents, authentic ones the rest and the end."""
     bar_q = meter.bar_quarters
     split_p = float(rng.uniform(0.0, 0.5)) if meter in (Meter(4, 4), Meter(6, 8)) else 0.0
     seventh_p = float(rng.uniform(0.0, 0.6))
-    chords: list[_Chord] = []
+    chords: list[HarmonySpan] = []
     phrase_ends: list[Fraction] = []
     lengths = _phrase_lengths(rng, n_bars)
     bar, degree = 0, 0
@@ -228,13 +233,13 @@ def _harmony(rng: np.random.Generator, key: Key, meter: Meter, n_bars: int) -> t
             step = bar_q / len(degrees)
             for j, d in enumerate(degrees):
                 seventh = d == 4 and rng.random() < seventh_p
-                chords.append(_Chord(start + j * step, start + (j + 1) * step, _chord_tones(key, d, seventh)))
+                chords.append(HarmonySpan(start + j * step, start + (j + 1) * step, _chord_tones(key, d, seventh)))
             bar += 1
         phrase_ends.append(bar * bar_q)
     return chords, phrase_ends
 
 
-def _chord_at(chords: Sequence[_Chord], t: Fraction) -> _Chord:
+def _chord_at(chords: Sequence[HarmonySpan], t: Fraction) -> HarmonySpan:
     for c in chords:
         if c.start_q <= t < c.end_q:
             return c
@@ -303,7 +308,7 @@ def _melody(
     key: Key,
     meter: Meter,
     tempo_qpm: int,
-    chords: Sequence[_Chord],
+    chords: Sequence[HarmonySpan],
     phrase_ends: Sequence[Fraction],
 ) -> list[_Event]:
     n_bars = int(phrase_ends[-1] / meter.bar_quarters)
@@ -350,7 +355,7 @@ def _melody(
 
 
 def _bass_line(
-    rng: np.random.Generator, key: Key, meter: Meter, chords: Sequence[_Chord], style: str, low: int
+    rng: np.random.Generator, key: Key, meter: Meter, chords: Sequence[HarmonySpan], style: str, low: int
 ) -> list[_Event]:
     step = Fraction(1, 2) if style == "octaves" else Fraction(1) if style == "walking" else _strong_step_q(meter)
     high = low + 16
@@ -383,7 +388,7 @@ def _bass_line(
     return events
 
 
-def _voicing(chord: _Chord, low: int, size: int, center: int) -> list[int]:
+def _voicing(chord: HarmonySpan, low: int, size: int, center: int) -> list[int]:
     """`size` chord tones stacked upward from the chord tone at or above `low` that keeps the voicing near `center`."""
     best: list[int] = []
     for start in range(low, low + 12):
@@ -396,7 +401,7 @@ def _voicing(chord: _Chord, low: int, size: int, center: int) -> list[int]:
 
 
 def _accompaniment(
-    rng: np.random.Generator, meter: Meter, tempo_qpm: int, chords: Sequence[_Chord], texture: str, low: int
+    rng: np.random.Generator, meter: Meter, tempo_qpm: int, chords: Sequence[HarmonySpan], texture: str, low: int
 ) -> list[_Event]:
     beat_q, bar_q = meter.beat_quarters, meter.bar_quarters
     size = 3 if texture in ("alberti", "broken") else int(rng.integers(3, 5))
@@ -441,7 +446,7 @@ def _accompaniment(
     return events
 
 
-def _counter(rng: np.random.Generator, chords: Sequence[_Chord], low: int) -> list[_Event]:
+def _counter(rng: np.random.Generator, chords: Sequence[HarmonySpan], low: int) -> list[_Event]:
     events: list[_Event] = []
     prev = low + 7
     for chord in chords:
@@ -532,4 +537,4 @@ def compose_piece(piece_id: str, n_bars: int) -> ComposedPiece:
     programs = _programs(rng, list(events))
     parts = [Part(role, programs[role], _to_notes(ev, key, meter, end_q)) for role, ev in events.items()]
     parts = resolve_part_collisions([p for p in parts if p.notes], meter)
-    return ComposedPiece(key, meter, tempo, parts, tuple(phrase_ends))
+    return ComposedPiece(key, meter, tempo, parts, tuple(phrase_ends), tuple(chords))

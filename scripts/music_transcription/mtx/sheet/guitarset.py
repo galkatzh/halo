@@ -1,5 +1,6 @@
 """Reference scores of GuitarSet excerpts: key, meter, tempo and beats as its JAMS annotations give them (the players
-followed a click, so the beats are a strict grid), notes snapped to those beats by the baseline's quantizer."""
+followed a click, so the beats are a strict grid), notes snapped to those beats by the baseline's quantizer; and their
+chords, as the lead sheet the players read gives them."""
 
 from __future__ import annotations
 
@@ -41,3 +42,9 @@ def build_guitarset_score(doc: Mapping, start_s: float, end_s: float) -> Score:
     return quantize_to_beats(
         resolve_guitarset_notes(doc, start_s, end_s), times, meter, downbeat, Key(tonic, mode), tempo
     )
+
+
+def resolve_guitarset_chords(doc: Mapping) -> list[tuple[float, float, str]]:
+    """The excerpt's lead-sheet chords, `(time, duration, Harte label)`: the first chord annotation, the instructed one
+    (the second is the chords as played, inferred from the notes)."""
+    return [(d["time"], d["duration"], d["value"]) for d in _annotation(doc, "chord")]

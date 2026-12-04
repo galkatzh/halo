@@ -8,8 +8,8 @@ Sources: `sheet-generated` (composed per passage), `sheet-bach` (the music21 cho
 `sheet-guitarset` (recordings, with reference scores from their annotations; one passage per excerpt).
 Writes `<out>/<split>/passages.jsonl`, `<out>/<split>/audio/<id>.flac` for val and test, and
 `<out>/set.json`; the output appears only once complete. Every passage is a pure function of the set's seed and its id.
-`--add_bars DIR` instead adds the bar grid to the passages of a set built before records carried it, replaying each
-performance without rendering it.
+`--add_labels DIR` instead adds bar grids and chords to the passages of a set built before records carried them,
+replaying each performance without rendering it.
 """
 
 from __future__ import annotations
@@ -42,9 +42,10 @@ from mtx.data.synth.mixdown import PREROLL_S, render_window
 from mtx.data.synth.soundfonts import require_soundfonts
 from mtx.data.tokens import TOKENIZER_REPO, count_tokens, load_tokenizer
 from mtx.fmt import NOTE_MODEL_VERSION, encode_notes, notes_from_seconds
+from mtx.sheet.chords import build_annotated_segments, build_chord_segments
 from mtx.sheet.compose import ComposedPiece, compose_piece
 from mtx.sheet.corpora import CorpusPiece, load_bach_chorales
-from mtx.sheet.guitarset import build_guitarset_score, resolve_guitarset_notes
+from mtx.sheet.guitarset import build_guitarset_score, resolve_guitarset_chords, resolve_guitarset_notes
 from mtx.sheet.passages import (
     PASSAGE_FRAMES,
     PASSAGE_S,
@@ -94,6 +95,7 @@ class PassageAudio:
     license: str
     render: dict
     bars: list[list[int]] | None  # beat frames per bar (`build_bar_grid`); None for a recording
+    chords: list[tuple[int, int, str]] | None  # chord spans in frames; None where the source names no chords
 
 
 def load_sheet_set(path: Path) -> SheetSet:
@@ -168,6 +170,13 @@ def perform_passage(sheet_set: SheetSet, piece: ComposedPiece, passage_id: str) 
     return performance, start_s
 
 
+def build_passage_chords(piece: ComposedPiece, performance: Performance, start_s: float) -> list | None:
+    """The chord spans of a passage of a composed piece; None for a piece with no progression (a corpus piece)."""
+    if not piece.harmony:
+        return None
+    return build_chord_segments(piece.harmony, piece.key, performance.quarter_times_s, start_s)
+
+
 def render_passage(
     sheet_set: SheetSet,
     piece: ComposedPiece,
@@ -194,8 +203,11 @@ def render_passage(
     events = [(n.onset_s, n.offset_s, n.pitch) for t in performance.tracks for n in t.notes]
     score = cut_passage_score(piece.score, performance.quarter_times_s, start_s, PASSAGE_S)
     bars = build_bar_grid(piece.score, performance.quarter_times_s, start_s)
+    chords = build_passage_chords(piece, performance, start_s)
     render = {"tracks": tracks, "effects_tier": tier, "effects": chain}
-    return PassageAudio(pcm, events, start_s, encode_score(score), piece_id, "synthetic", license_id, render, bars)
+    return PassageAudio(
+        pcm, events, start_s, encode_score(score), piece_id, "synthetic", license_id, render, bars, chords
+    )
 
 
 def cut_recorded_passage(seed: int, excerpt: Piece, passage_id: str) -> PassageAudio:
@@ -215,6 +227,7 @@ def cut_recorded_passage(seed: int, excerpt: Piece, passage_id: str) -> PassageA
         GUITARSET_LICENSE,
         {},
         None,
+        build_annotated_segments(resolve_guitarset_chords(doc), start_s),
     )
 
 
@@ -283,6 +296,7 @@ def build_passage(
         "answer_tokens": answer_tokens,
         "render": passage.render,
         "bars": passage.bars,
+        "chords": passage.chords,
     }
     return {"passage": record, "flac": encode_flac(passage.pcm, SAMPLE_RATE)}
 
@@ -345,10 +359,10 @@ def save_passage_set(
     return counts
 
 
-def add_bar_grids(sheet_set: SheetSet, set_dir: Path, raw_root: Path) -> dict[str, int]:
-    """Add each scored passage's bar grid to the records of a built set, in place; returns passages given one per
-    split. Raises when a replayed performance does not give the record's start and score: the set was built by other
-    code or from another set file."""
+def add_passage_labels(sheet_set: SheetSet, set_dir: Path, raw_root: Path) -> dict[str, int]:
+    """Add bar grids and chords to the records of a built set, in place; returns passages given a bar grid per split.
+    Raises when a replayed performance does not give the record's start and score: the set was built by other code or
+    from another set file."""
     corpus = plan_corpus_pieces(sheet_set, raw_root)
     added: dict[str, int] = {}
     for path in sorted(set_dir.glob("*/passages.jsonl")):
@@ -359,7 +373,11 @@ def add_bar_grids(sheet_set: SheetSet, set_dir: Path, raw_root: Path) -> dict[st
                 source, rest = record["id"].split(":")
                 split, index = rest.rsplit("-", 1)
                 record["bars"] = None
-                if source != GUITARSET_SOURCE:
+                if source == GUITARSET_SOURCE:
+                    excerpt = corpus[(source, split)][int(index)]
+                    doc = json.loads(Path(excerpt.meta["annotation"]).read_text())
+                    record["chords"] = build_annotated_segments(resolve_guitarset_chords(doc), record["start_s"])
+                else:
                     piece, _, _ = resolve_composed_piece(sheet_set, source, split, int(index), corpus)
                     performance, start_s = perform_passage(sheet_set, piece, record["id"])
                     times = performance.quarter_times_s
@@ -367,6 +385,7 @@ def add_bar_grids(sheet_set: SheetSet, set_dir: Path, raw_root: Path) -> dict[st
                     if start_s != record["start_s"] or score_text != record["score"]:
                         raise ValueError(f"{record['id']}: the replayed performance is not the one {path} holds")
                     record["bars"] = build_bar_grid(piece.score, times, start_s)
+                    record["chords"] = build_passage_chords(piece, performance, start_s)
                     added[split] = added.get(split, 0) + 1
                 dst.write(json.dumps(record) + "\n")
         os.replace(tmp, path)
@@ -378,7 +397,7 @@ def main() -> None:
     parser.add_argument("--set", type=Path, required=True, help="a passage-set JSON (mtx/sheet/sets/)")
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--out", type=Path, help="where the new set goes")
-    target.add_argument("--add_bars", type=Path, metavar="DIR", help="add bar grids to the set built in DIR")
+    target.add_argument("--add_labels", type=Path, metavar="DIR", help="add bar grids and chords to the set in DIR")
     parser.add_argument("--data-root", type=Path, help="defaults to $MTX_DATA_ROOT")
     parser.add_argument("--workers", type=int, help="pool size; default: what memory and CPUs allow")
     parser.add_argument("--max-memory-gb", type=float, help="memory the pool may use; default: what is free")
@@ -388,8 +407,9 @@ def main() -> None:
     sheet_set = load_sheet_set(args.set)
     data_root = resolve_data_root(args.data_root)
     raw_root = data_root / "raw"
-    if args.add_bars:
-        print(json.dumps({"set": str(args.add_bars), "bars_added": add_bar_grids(sheet_set, args.add_bars, raw_root)}))
+    if args.add_labels:
+        added = add_passage_labels(sheet_set, args.add_labels, raw_root)
+        print(json.dumps({"set": str(args.add_labels), "bars_added": added}))
         return
     soundfonts = require_soundfonts(raw_root, sheet_set.soundfonts).values()
     peak_gb = WORKER_BASE_GB + max(sf.path.stat().st_size for sf in soundfonts) / 2**30
