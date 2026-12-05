@@ -1,0 +1,6 @@
+{
+  "system": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+  "eval_set": "/outputs/runs/sft-bp-v1/data/eval/eval-full.jsonl",
+  "n_clips": 1800,
+  "max_tokens": 2048
+}

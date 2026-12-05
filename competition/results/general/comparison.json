@@ -1,0 +1,56 @@
+{
+  "systems": {
+    "off": {
+      "base": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+      "trained": "/tmp/mtx-hub/bgkb__velvet-harbor-6252/round-02"
+    },
+    "on": {
+      "base": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+      "trained": "/tmp/mtx-hub/bgkb__velvet-harbor-6252/round-02"
+    }
+  },
+  "resamples": 10000,
+  "seed": 0,
+  "comparison": {
+    "gsm8k thinking off": {
+      "n": 500,
+      "base": 0.958,
+      "trained": 0.936,
+      "delta": -0.022,
+      "ci_low": -0.038,
+      "ci_high": -0.008,
+      "base_only": 12,
+      "trained_only": 1
+    },
+    "mmlu thinking off": {
+      "n": 1000,
+      "base": 0.803,
+      "trained": 0.803,
+      "delta": 0.0,
+      "ci_low": -0.019,
+      "ci_high": 0.019,
+      "base_only": 49,
+      "trained_only": 49
+    },
+    "gsm8k thinking on": {
+      "n": 500,
+      "base": 0.94,
+      "trained": 0.936,
+      "delta": -0.004,
+      "ci_low": -0.024,
+      "ci_high": 0.016,
+      "base_only": 14,
+      "trained_only": 12
+    },
+    "mmlu thinking on": {
+      "n": 1000,
+      "base": 0.854,
+      "trained": 0.854,
+      "delta": 0.0,
+      "ci_low": -0.015,
+      "ci_high": 0.015,
+      "base_only": 29,
+      "trained_only": 29
+    }
+  }
+}

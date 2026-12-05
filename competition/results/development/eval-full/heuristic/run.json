@@ -1,0 +1,8 @@
+{
+  "system": "heuristic",
+  "eval_set": "/outputs/runs/sft-bp-v1/data/eval/eval-full.jsonl",
+  "n_clips": 1800,
+  "max_tokens": 2048,
+  "min_level": 1,
+  "drop_overtones": true
+}

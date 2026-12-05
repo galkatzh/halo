@@ -1,0 +1,9 @@
+/tmp/mtx-hub/bgkb__velvet-harbor-6252/round-02 on /vol/runs/final-v1/data/eval/fresh.jsonl (1223 clips)
+                                        n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:guitarset                       10          0.7433          0.8244          0.7913          0.8659          0.4913          0.7520          1.0000          0.0000          0.0000
+source:maestro                        502          0.6294          0.7706          0.8608          0.7171          0.3045          0.5332          1.0000          0.0302          0.0060
+source:synth-lakh                     479          0.4871          0.5543          0.6816          0.4982          0.2218          0.5523          1.0000          0.0163          0.0042
+source:synth-maestro-midi             232          0.6946          0.8317          0.9087          0.7866          0.3948          0.5828          1.0000          0.0000          0.0000
+kind:real                             512          0.6317          0.7716          0.8595          0.7200          0.3081          0.5375          1.0000          0.0298          0.0059
+kind:synthetic                        711          0.5548          0.6448          0.7557          0.5923          0.2783          0.5623          1.0000          0.0114          0.0028
+overall                              1223          0.5870          0.6979          0.7991          0.6458          0.2908          0.5519          1.0000          0.0184          0.0041

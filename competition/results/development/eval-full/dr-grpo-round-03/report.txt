@@ -1,0 +1,9 @@
+/vol/runs/sft-bp-v1-dr/rounds/round-03/train/checkpoint-128 on /vol/runs/sft-bp-v1-dr/data/eval/eval-full.jsonl (1800 clips)
+                                        n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:guitarset                      172          0.7044          0.8137          0.8256          0.8282          0.4090          0.6716          1.0000          0.0000          0.0000
+source:maestro                        904          0.6021          0.7352          0.8673          0.6665          0.2914          0.5138          1.0000          0.0127          0.0022
+source:synth-lakh                     362          0.4801          0.5496          0.7109          0.4849          0.2219          0.5320          1.0000          0.0133          0.0028
+source:synth-maestro-midi             362          0.6859          0.8116          0.8956          0.7619          0.4134          0.5811          1.0000          0.0000          0.0000
+kind:real                            1076          0.6184          0.7477          0.8607          0.6924          0.3102          0.5390          1.0000          0.0113          0.0019
+kind:synthetic                        724          0.5830          0.6806          0.8032          0.6234          0.3176          0.5565          1.0000          0.0069          0.0014
+overall                              1800          0.6042          0.7207          0.8376          0.6646          0.3132          0.5461          1.0000          0.0093          0.0017

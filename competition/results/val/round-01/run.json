@@ -1,0 +1,6 @@
+{
+  "system": "/tmp/mtx-hub/bgkb__velvet-harbor-6252/round-01",
+  "eval_set": "/vol/runs/sft-bp-v1-dr/data/eval/val.jsonl",
+  "n_clips": 542,
+  "max_tokens": 2048
+}

@@ -1,0 +1,6 @@
+{
+  "system": "/tmp/mtx-hub/bgkb__velvet-harbor-6252/round-02",
+  "eval_set": "/vol/runs/final-v1/data/eval/maestro-recordings.jsonl",
+  "n_clips": 3283,
+  "max_tokens": 2048
+}

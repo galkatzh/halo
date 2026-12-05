@@ -1,0 +1,1429 @@
+(APIServer pid=8) INFO 12-05 04:06:39 [api_utils.py:347] 
+(APIServer pid=8) INFO 12-05 04:06:39 [api_utils.py:347]        █     █     █▄   ▄█
+(APIServer pid=8) INFO 12-05 04:06:39 [api_utils.py:347]  ▄▄ ▄█ █     █     █ ▀▄▀ █  version 0.32.0
+(APIServer pid=8) INFO 12-05 04:06:39 [api_utils.py:347]   █▄█▀ █     █     █     █  model   nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+(APIServer pid=8) INFO 12-05 04:06:39 [api_utils.py:347]    ▀▀  ▀▀▀▀▀ ▀▀▀▀▀ ▀     ▀
+(APIServer pid=8) INFO 12-05 04:06:39 [api_utils.py:347] 
+(APIServer pid=8) INFO 12-05 04:06:39 [api_utils.py:286] non-default args: {'model_tag': 'nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', 'host': '127.0.0.1', 'port': 8100, 'model': 'nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', 'max_model_len': 16384, 'mamba_ssm_cache_dtype': 'float32'}
+(APIServer pid=8) INFO 12-05 04:06:56 [model.py:733] Resolved architecture: NemotronHForCausalLM
+(APIServer pid=8) INFO 12-05 04:06:56 [model.py:2152] Using max model len 16384
+(APIServer pid=8) INFO 12-05 04:06:56 [scheduler.py:307] Chunked prefill is enabled with max_num_batched_tokens=8192.
+(APIServer pid=8) INFO 12-05 04:06:56 [config.py:689] Mamba cache mode is set to 'align' for NemotronHForCausalLM by default when prefix caching is enabled
+(APIServer pid=8) INFO 12-05 04:06:56 [kernel.py:467] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+Fetching 14 files:   0%|          | 0/14 [00:00<?, ?it/s]Fetching 14 files:  14%|█▍        | 2/14 [00:00<00:01,  9.28it/s]Fetching 14 files:  29%|██▊       | 4/14 [00:00<00:00, 13.46it/s]Fetching 14 files:  43%|████▎     | 6/14 [00:00<00:00, 15.82it/s]Fetching 14 files:  64%|██████▍   | 9/14 [00:00<00:00, 17.96it/s]Fetching 14 files:  79%|███████▊  | 11/14 [00:00<00:00, 15.96it/s]Fetching 14 files: 100%|██████████| 14/14 [00:00<00:00, 16.94it/s]Fetching 14 files: 100%|██████████| 14/14 [00:00<00:00, 15.93it/s]
+(EngineCore pid=35) INFO 12-05 04:07:11 [core.py:133] Initializing a V1 LLM engine (v0.32.0) with config: model='nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', speculative_config=None, tokenizer='nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', skip_tokenizer_init=False, tokenizer_mode=auto, revision=main, tokenizer_revision=main, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=16384, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=False, quantization=None, quantization_config=None, enforce_eager=False, aux_output_config=AuxOutputConfig(enable_return_routed_experts=False, max_bytes=None), kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, per_request_spec_decode_metrics='none', kv_cache_metrics=False, kv_cache_metrics_sample=0.01, custom_histogram_buckets=None, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False, jit_monitor_mode='warn', jit_monitor_verbose=False), seed=0, served_model_name=nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['none'], 'ir_enable_torch_wrap': True, 'splitting_ops': ['vllm::unified_attention_with_output', 'vllm::unified_mla_attention_with_output', 'vllm::mamba_mixer2', 'vllm::mamba_mixer', 'vllm::short_conv', 'vllm::qwen4_exp_ple_short_conv', 'vllm::qwen4_exp_qsa_with_output', 'vllm::qwen4_exp_qsa_prepare_with_output', 'vllm::linear_attention', 'vllm::qwen_gdn_attention_core', 'vllm::qwen_gdn_attention_core_fused_norm_packed', 'vllm::gdn_attention_core_xpu', 'vllm::olmo_hybrid_gdn_full_forward', 'vllm::sparse_attn_indexer', 'vllm::rocm_aiter_sparse_attn_indexer', 'vllm::deepseek_v4_attention', 'vllm::hpc_rope_norm_forward', 'vllm::unified_kv_cache_update', 'vllm::unified_mla_kv_cache_update'], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_vision_items_per_batch': 0, 'encoder_cudagraph_max_frames_per_batch': None, 'cudagraph_decoder_replay': True, 'decoder_replay_cudagraph_capture_sizes': [], 'decoder_replay_trim_threshold': 768, 'compile_sizes': [], 'compile_ranges_endpoints': [8192], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, 'cudagraph_num_of_warmups': 1, 'cudagraph_capture_sizes': [1, 2, 4, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 168, 176, 184, 192, 200, 208, 216, 224, 232, 240, 248, 256, 272, 288, 304, 320, 336, 352, 368, 384, 400, 416, 432, 448, 464, 480, 496, 512], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': False, 'fuse_act_quant': False, 'fuse_attn_quant': False, 'fuse_allreduce_rms': False, 'enable_qk_norm_rope_fusion': False, 'fuse_rope_kvcache_cat_mla': False, 'fuse_act_padding': False, 'fuse_qk_norm_rope_kvcache': False}, 'max_cudagraph_capture_size': 512, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': False, 'static_all_moe_layers': []}, kernel_config=KernelConfig(ir_op_priority=IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native']), enable_flashinfer_autotune=True, enable_rocm_segmented_attn_autotune=False, enable_cutedsl_warmup=True, enable_jit_warmup=True, moe_backend='auto', sparse_indexer_topk_backend='auto', linear_backend='auto', linear_backend_per_quant=None)
+(EngineCore pid=35) INFO 12-05 04:07:12 [nccl.py:27] Found nccl from environment variable VLLM_NCCL_SO_PATH=/usr/local/lib/python3.12/dist-packages/nvidia/nccl/lib/libnccl.so.2
+(EngineCore pid=35) INFO 12-05 04:07:14 [parallel_state.py:1906] world_size=1 rank=0 local_rank=0 distributed_init_method=file:///tmp/vllm_dist_0293af4b100c4ba6b552f2e99e9028fc backend=nccl
+(EngineCore pid=35) INFO 12-05 04:07:14 [parallel_state.py:2350] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, ETP rank 0, EP rank 0, EPLB rank N/A
+(EngineCore pid=35) INFO 12-05 04:07:14 [gpu_worker.py:518] Using V2 Model Runner
+(EngineCore pid=35) INFO 12-05 04:07:16 [model_runner.py:392] Loading model from scratch...
+(EngineCore pid=35) INFO 12-05 04:07:16 [unquantized.py:374] Using TRITON Unquantized MoE backend out of potential backends: ['TRITON', 'BATCHED_TRITON', 'FlashInfer TRTLLM', 'FlashInfer CUTLASS'].
+(EngineCore pid=35) INFO 12-05 04:07:17 [cuda.py:506] Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].
+(EngineCore pid=35) INFO 12-05 04:07:17 [flash_attn.py:1117] Using FlashAttention version 3
+(EngineCore pid=35) INFO 12-05 04:07:19 [base_loader.py:82] Initializing model took 3.618367 seconds
+(EngineCore pid=35) INFO 12-05 04:07:20 [weight_utils.py:532] Time spent downloading weights for nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16: 0.634779 seconds
+(EngineCore pid=35) INFO 12-05 04:07:20 [weight_utils.py:1108] Filesystem type for checkpoints: 9P. Checkpoint size: 61.31 GiB. Available RAM: 1017.85 GiB.
+(EngineCore pid=35) INFO 12-05 04:07:20 [weight_utils.py:1131] Auto-prefetch is disabled because the filesystem (9P) is not a recognized network FS (NFS/Lustre). If you want to force prefetching, start vLLM with --safetensors-load-strategy=prefetch.
+Loading safetensors checkpoint shards:   0% Completed | 0/14 [00:00<?, ?it/s]
+Loading safetensors checkpoint shards:   7% Completed | 1/14 [00:02<00:33,  2.59s/it]
+Loading safetensors checkpoint shards:  14% Completed | 2/14 [00:05<00:30,  2.58s/it]
+Loading safetensors checkpoint shards:  21% Completed | 3/14 [00:07<00:29,  2.65s/it]
+Loading safetensors checkpoint shards:  29% Completed | 4/14 [00:10<00:25,  2.53s/it]
+Loading safetensors checkpoint shards:  36% Completed | 5/14 [00:12<00:23,  2.57s/it]
+Loading safetensors checkpoint shards:  43% Completed | 6/14 [00:15<00:20,  2.56s/it]
+Loading safetensors checkpoint shards:  50% Completed | 7/14 [00:17<00:17,  2.51s/it]
+Loading safetensors checkpoint shards:  57% Completed | 8/14 [00:20<00:14,  2.45s/it]
+Loading safetensors checkpoint shards:  64% Completed | 9/14 [00:22<00:12,  2.47s/it]
+Loading safetensors checkpoint shards:  71% Completed | 10/14 [00:25<00:09,  2.50s/it]
+Loading safetensors checkpoint shards:  79% Completed | 11/14 [00:27<00:07,  2.41s/it]
+Loading safetensors checkpoint shards:  86% Completed | 12/14 [00:29<00:04,  2.39s/it]
+Loading safetensors checkpoint shards:  93% Completed | 13/14 [00:31<00:02,  2.14s/it]
+Loading safetensors checkpoint shards: 100% Completed | 14/14 [00:32<00:00,  1.87s/it]
+Loading safetensors checkpoint shards: 100% Completed | 14/14 [00:32<00:00,  2.33s/it]
+
+(EngineCore pid=35) INFO 12-05 04:07:53 [default_loader.py:501] Loading weights took 32.75 seconds
+(EngineCore pid=35) INFO 12-05 04:07:54 [unquantized.py:538] Using MoEPrepareAndFinalizeNoDPEPModular
+(EngineCore pid=35) INFO 12-05 04:07:54 [unquantized.py:539] Using TritonExperts MoE backend
+(EngineCore pid=35) INFO 12-05 04:07:57 [model_runner.py:424] Model loading took 58.82 GiB memory and 41.535942 seconds
+(EngineCore pid=35) INFO 12-05 04:07:57 [topk_topp_sampler.py:124] Using FlashInfer for top-p & top-k sampling.
+(EngineCore pid=35) INFO 12-05 04:07:57 [interface.py:1096] Setting attention block size to 2096 tokens to ensure that attention page size is >= mamba page size.
+(EngineCore pid=35) INFO 12-05 04:07:57 [interface.py:1120] Padding mamba page size by 0.58% to ensure that mamba page size and attention page size are exactly equal.
+(EngineCore pid=35) INFO 12-05 04:07:57 [utils.py:347] Using LBNHC KV cache layout.
+(EngineCore pid=35) INFO 12-05 04:08:00 [monitor.py:40] [backbone] Starting torch.compile
+(EngineCore pid=35) INFO 12-05 04:08:07 [backends.py:1104] [backbone] Using cache directory: /root/.cache/vllm/torch_compile_cache/2c27f79345/rank_0_0/backbone for vLLM's torch.compile
+(EngineCore pid=35) INFO 12-05 04:08:07 [backends.py:1166] [backbone] Dynamo bytecode transform time: 6.95 s
+(EngineCore pid=35) INFO 12-05 04:08:16 [backends.py:398] [backbone] Compiling a graph for compile range (1, 8192) takes 8.20 s
+(EngineCore pid=35) INFO 12-05 04:08:18 [backends.py:927] collected artifacts: 30 entries, 5 artifacts, 4695196 bytes total
+(EngineCore pid=35) INFO 12-05 04:08:18 [decorators.py:743] [backbone] saved AOT compiled function to /root/.cache/vllm/torch_compile_cache/torch_aot_compile/598e385836a6d436918a019abc6aefba9c50b01677d0b62237d22e7d5365c902/rank_0_0/model
+(EngineCore pid=35) INFO 12-05 04:08:18 [monitor.py:62] [backbone] torch.compile took 18.48 s in total
+(EngineCore pid=35) INFO 12-05 04:08:18 [mamba_mixer2.py:622] Warming up Mamba2 SSD Triton kernels...
+(EngineCore pid=35) WARNING 12-05 04:08:57 [fused_moe.py:1163] Using default MoE config. Performance might be sub-optimal! Config file not found at /usr/local/lib/python3.12/dist-packages/vllm/model_executor/layers/fused_moe/configs/E=128,N=1856,device_name=NVIDIA_H200.json
+(EngineCore pid=35) INFO 12-05 04:08:58 [monitor.py:91] [backbone] Initial profiling/warmup run took 39.63 s
+(EngineCore pid=35) WARNING 12-05 04:09:00 [kv_cache_utils.py:1483] Add 1 padding layers, may waste at most 4.35% KV cache memory
+(EngineCore pid=35) INFO 12-05 04:09:00 [ssu_dispatch.py:635] Using triton Mamba SSU backend.
+Capturing CUDA graphs (PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s](EngineCore pid=35) INFO 12-05 04:09:01 [mamba_ssm.py:96] Using SSM config from /usr/local/lib/python3.12/dist-packages/vllm/model_executor/layers/mamba/ops/configs/selective_state_update/headdim=64,dstate=128,device_name=NVIDIA_H200,cache_dtype=float32.json for selective_state_update.
+Capturing CUDA graphs (PIECEWISE):   2%|▏         | 1/51 [00:01<00:59,  1.19s/it]Capturing CUDA graphs (PIECEWISE):   4%|▍         | 2/51 [00:01<00:28,  1.73it/s]Capturing CUDA graphs (PIECEWISE):   6%|▌         | 3/51 [00:01<00:18,  2.61it/s]Capturing CUDA graphs (PIECEWISE):   8%|▊         | 4/51 [00:01<00:17,  2.62it/s]Capturing CUDA graphs (PIECEWISE):  10%|▉         | 5/51 [00:02<00:17,  2.57it/s]Capturing CUDA graphs (PIECEWISE):  12%|█▏        | 6/51 [00:02<00:14,  3.17it/s]Capturing CUDA graphs (PIECEWISE):  14%|█▎        | 7/51 [00:02<00:12,  3.61it/s]Capturing CUDA graphs (PIECEWISE):  16%|█▌        | 8/51 [00:02<00:10,  4.27it/s]Capturing CUDA graphs (PIECEWISE):  18%|█▊        | 9/51 [00:02<00:08,  4.81it/s]Capturing CUDA graphs (PIECEWISE):  20%|█▉        | 10/51 [00:03<00:07,  5.31it/s]Capturing CUDA graphs (PIECEWISE):  22%|██▏       | 11/51 [00:03<00:06,  5.76it/s]Capturing CUDA graphs (PIECEWISE):  24%|██▎       | 12/51 [00:03<00:06,  6.04it/s]Capturing CUDA graphs (PIECEWISE):  25%|██▌       | 13/51 [00:03<00:06,  6.20it/s]Capturing CUDA graphs (PIECEWISE):  27%|██▋       | 14/51 [00:03<00:08,  4.57it/s]Capturing CUDA graphs (PIECEWISE):  29%|██▉       | 15/51 [00:04<00:07,  4.67it/s]Capturing CUDA graphs (PIECEWISE):  31%|███▏      | 16/51 [00:04<00:07,  4.90it/s]Capturing CUDA graphs (PIECEWISE):  33%|███▎      | 17/51 [00:04<00:06,  4.93it/s]Capturing CUDA graphs (PIECEWISE):  35%|███▌      | 18/51 [00:04<00:07,  4.30it/s]Capturing CUDA graphs (PIECEWISE):  37%|███▋      | 19/51 [00:04<00:06,  4.77it/s]Capturing CUDA graphs (PIECEWISE):  39%|███▉      | 20/51 [00:05<00:05,  5.23it/s]Capturing CUDA graphs (PIECEWISE):  41%|████      | 21/51 [00:05<00:05,  5.60it/s]Capturing CUDA graphs (PIECEWISE):  43%|████▎     | 22/51 [00:05<00:05,  5.73it/s]Capturing CUDA graphs (PIECEWISE):  45%|████▌     | 23/51 [00:05<00:04,  6.05it/s]Capturing CUDA graphs (PIECEWISE):  47%|████▋     | 24/51 [00:05<00:06,  4.45it/s]Capturing CUDA graphs (PIECEWISE):  49%|████▉     | 25/51 [00:06<00:06,  3.82it/s]Capturing CUDA graphs (PIECEWISE):  51%|█████     | 26/51 [00:06<00:05,  4.22it/s]Capturing CUDA graphs (PIECEWISE):  53%|█████▎    | 27/51 [00:06<00:05,  4.78it/s]Capturing CUDA graphs (PIECEWISE):  55%|█████▍    | 28/51 [00:06<00:04,  5.01it/s]Capturing CUDA graphs (PIECEWISE):  57%|█████▋    | 29/51 [00:06<00:04,  5.41it/s]Capturing CUDA graphs (PIECEWISE):  59%|█████▉    | 30/51 [00:07<00:03,  5.69it/s]Capturing CUDA graphs (PIECEWISE):  61%|██████    | 31/51 [00:07<00:03,  5.93it/s]Capturing CUDA graphs (PIECEWISE):  63%|██████▎   | 32/51 [00:07<00:03,  6.17it/s]Capturing CUDA graphs (PIECEWISE):  65%|██████▍   | 33/51 [00:08<00:06,  2.64it/s]Capturing CUDA graphs (PIECEWISE):  67%|██████▋   | 34/51 [00:08<00:05,  3.14it/s]Capturing CUDA graphs (PIECEWISE):  69%|██████▊   | 35/51 [00:08<00:04,  3.74it/s]Capturing CUDA graphs (PIECEWISE):  71%|███████   | 36/51 [00:08<00:03,  3.80it/s]Capturing CUDA graphs (PIECEWISE):  73%|███████▎  | 37/51 [00:09<00:05,  2.52it/s]Capturing CUDA graphs (PIECEWISE):  75%|███████▍  | 38/51 [00:09<00:04,  2.92it/s]Capturing CUDA graphs (PIECEWISE):  76%|███████▋  | 39/51 [00:09<00:03,  3.28it/s]Capturing CUDA graphs (PIECEWISE):  78%|███████▊  | 40/51 [00:10<00:03,  3.38it/s]Capturing CUDA graphs (PIECEWISE):  80%|████████  | 41/51 [00:10<00:04,  2.34it/s]Capturing CUDA graphs (PIECEWISE):  82%|████████▏ | 42/51 [00:11<00:03,  2.92it/s]Capturing CUDA graphs (PIECEWISE):  84%|████████▍ | 43/51 [00:11<00:02,  3.52it/s]Capturing CUDA graphs (PIECEWISE):  86%|████████▋ | 44/51 [00:11<00:01,  4.07it/s]Capturing CUDA graphs (PIECEWISE):  88%|████████▊ | 45/51 [00:12<00:02,  2.57it/s]Capturing CUDA graphs (PIECEWISE):  90%|█████████ | 46/51 [00:12<00:01,  3.14it/s]Capturing CUDA graphs (PIECEWISE):  92%|█████████▏| 47/51 [00:12<00:01,  3.70it/s]Capturing CUDA graphs (PIECEWISE):  94%|█████████▍| 48/51 [00:12<00:00,  4.28it/s]Capturing CUDA graphs (PIECEWISE):  96%|█████████▌| 49/51 [00:13<00:00,  2.82it/s]Capturing CUDA graphs (PIECEWISE):  98%|█████████▊| 50/51 [00:13<00:00,  3.45it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:14<00:00,  2.47it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:14<00:00,  3.64it/s]
+Capturing CUDA graphs (FULL):   0%|          | 0/2 [00:00<?, ?it/s]Capturing CUDA graphs (FULL):  50%|█████     | 1/2 [00:00<00:00,  5.92it/s]Capturing CUDA graphs (FULL): 100%|██████████| 2/2 [00:00<00:00,  6.03it/s]Capturing CUDA graphs (FULL): 100%|██████████| 2/2 [00:00<00:00,  6.01it/s]
+(EngineCore pid=35) INFO 12-05 04:09:16 [model_runner.py:1127] Graph capturing finished in 16 secs, took 0.73 GiB
+(EngineCore pid=35) INFO 12-05 04:09:16 [gpu_worker.py:759] Available KV cache memory: 66.89 GiB
+(EngineCore pid=35) INFO 12-05 04:09:16 [gpu_worker.py:774] CUDA graph memory profiling is enabled (default since v0.21.0). The current --gpu-memory-utilization=0.9200 is equivalent to --gpu-memory-utilization=0.9127 without CUDA graph memory profiling. To maintain the same effective KV cache size as before, increase --gpu-memory-utilization to 0.9273. To disable, set VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0.
+(EngineCore pid=35) WARNING 12-05 04:09:16 [kv_cache_utils.py:1483] Add 1 padding layers, may waste at most 4.35% KV cache memory
+(EngineCore pid=35) INFO 12-05 04:09:16 [kv_cache_utils.py:2327] GPU KV cache size: 4,568,678 tokens, Maximum concurrency for 16,384 tokens per request: 278.85x
+(EngineCore pid=35) INFO 12-05 04:09:16 [kv_cache_utils.py:853] kv cache group sizes (2096, 2096, 2096, 2096, 2096)
+(EngineCore pid=35) INFO 12-05 04:09:16 [kv_cache_utils.py:854] kv lcm block sizes 2096
+(EngineCore pid=35) INFO 12-05 04:09:17 [kernel_warmup.py:176] JIT kernel warmup starting.
+(EngineCore pid=35) INFO 12-05 04:09:17 [kernel_warmup.py:189] JIT kernel warmup finished in 0.00s.
+(EngineCore pid=35) INFO 12-05 04:09:18 [mamba_triton_warmup.py:42] Warmed Mamba batch_memcpy_kernel.
+(EngineCore pid=35) INFO 12-05 04:09:18 [kernel_warmup.py:98] Warming up ll_bf16 router GEMM kernels for shapes: ((2688, 128),).
+(EngineCore pid=35) INFO 12-05 04:09:19 [kernel.py:467] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+(EngineCore pid=35) INFO 12-05 04:09:19 [kernel_warmup.py:460] Using FlashInfer autotune cache file: /root/.cache/vllm/flashinfer_autotune_cache/0.7.0.post1/90a/b9c8134133c4a3a62804abfadf268a497bdf030a8124666d9244f8aa2a935110/autotune_configs_dp0_rank0.json
+2026-12-05 04:09:19,775 - INFO - autotuner.py:1046 - flashinfer.jit: [Autotuner]: Autotuning process starts ...
+(EngineCore pid=35) INFO 12-05 04:09:19 [kernel_warmup.py:367] Running FlashInfer autotune with 8192 tokens and token buckets (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 768, 1024, 1280, 1536, 1792, 2048, 2560, 3072, 3584, 4096, 8192).
+2026-12-05 04:09:19,836 - INFO - autotuner.py:1069 - flashinfer.jit: [Autotuner]: Autotuning process ends
+Capturing CUDA graphs (PIECEWISE):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (PIECEWISE):   2%|▏         | 1/51 [00:00<00:21,  2.35it/s]Capturing CUDA graphs (PIECEWISE):   4%|▍         | 2/51 [00:00<00:16,  2.93it/s]Capturing CUDA graphs (PIECEWISE):   6%|▌         | 3/51 [00:00<00:12,  3.87it/s]Capturing CUDA graphs (PIECEWISE):   8%|▊         | 4/51 [00:00<00:09,  4.79it/s]Capturing CUDA graphs (PIECEWISE):  10%|▉         | 5/51 [00:01<00:08,  5.61it/s]Capturing CUDA graphs (PIECEWISE):  12%|█▏        | 6/51 [00:01<00:07,  6.20it/s]Capturing CUDA graphs (PIECEWISE):  14%|█▎        | 7/51 [00:01<00:06,  6.72it/s]Capturing CUDA graphs (PIECEWISE):  16%|█▌        | 8/51 [00:01<00:06,  7.07it/s]Capturing CUDA graphs (PIECEWISE):  18%|█▊        | 9/51 [00:01<00:05,  7.25it/s]Capturing CUDA graphs (PIECEWISE):  20%|█▉        | 10/51 [00:01<00:05,  7.29it/s]Capturing CUDA graphs (PIECEWISE):  22%|██▏       | 11/51 [00:01<00:06,  6.66it/s]Capturing CUDA graphs (PIECEWISE):  24%|██▎       | 12/51 [00:02<00:05,  7.13it/s]Capturing CUDA graphs (PIECEWISE):  25%|██▌       | 13/51 [00:02<00:10,  3.56it/s]Capturing CUDA graphs (PIECEWISE):  27%|██▋       | 14/51 [00:02<00:09,  3.82it/s]Capturing CUDA graphs (PIECEWISE):  29%|██▉       | 15/51 [00:03<00:07,  4.55it/s]Capturing CUDA graphs (PIECEWISE):  31%|███▏      | 16/51 [00:03<00:06,  5.30it/s]Capturing CUDA graphs (PIECEWISE):  33%|███▎      | 17/51 [00:03<00:05,  5.88it/s]Capturing CUDA graphs (PIECEWISE):  35%|███▌      | 18/51 [00:03<00:05,  6.24it/s]Capturing CUDA graphs (PIECEWISE):  37%|███▋      | 19/51 [00:03<00:04,  6.55it/s]Capturing CUDA graphs (PIECEWISE):  39%|███▉      | 20/51 [00:03<00:04,  6.84it/s]Capturing CUDA graphs (PIECEWISE):  41%|████      | 21/51 [00:03<00:04,  7.03it/s]Capturing CUDA graphs (PIECEWISE):  43%|████▎     | 22/51 [00:03<00:04,  6.80it/s]Capturing CUDA graphs (PIECEWISE):  45%|████▌     | 23/51 [00:04<00:03,  7.13it/s]Capturing CUDA graphs (PIECEWISE):  47%|████▋     | 24/51 [00:04<00:05,  5.13it/s]Capturing CUDA graphs (PIECEWISE):  49%|████▉     | 25/51 [00:04<00:05,  4.86it/s]Capturing CUDA graphs (PIECEWISE):  51%|█████     | 26/51 [00:04<00:05,  4.90it/s]Capturing CUDA graphs (PIECEWISE):  53%|█████▎    | 27/51 [00:04<00:04,  5.52it/s]Capturing CUDA graphs (PIECEWISE):  55%|█████▍    | 28/51 [00:05<00:03,  6.00it/s]Capturing CUDA graphs (PIECEWISE):  57%|█████▋    | 29/51 [00:05<00:03,  6.43it/s]Capturing CUDA graphs (PIECEWISE):  59%|█████▉    | 30/51 [00:05<00:03,  6.81it/s]Capturing CUDA graphs (PIECEWISE):  61%|██████    | 31/51 [00:05<00:02,  6.92it/s]Capturing CUDA graphs (PIECEWISE):  63%|██████▎   | 32/51 [00:05<00:02,  7.22it/s]Capturing CUDA graphs (PIECEWISE):  65%|██████▍   | 33/51 [00:05<00:02,  7.47it/s]Capturing CUDA graphs (PIECEWISE):  67%|██████▋   | 34/51 [00:05<00:02,  6.97it/s]Capturing CUDA graphs (PIECEWISE):  69%|██████▊   | 35/51 [00:06<00:02,  7.26it/s]Capturing CUDA graphs (PIECEWISE):  71%|███████   | 36/51 [00:06<00:02,  6.28it/s]Capturing CUDA graphs (PIECEWISE):  73%|███████▎  | 37/51 [00:06<00:02,  5.82it/s]Capturing CUDA graphs (PIECEWISE):  75%|███████▍  | 38/51 [00:06<00:02,  5.43it/s]Capturing CUDA graphs (PIECEWISE):  76%|███████▋  | 39/51 [00:06<00:02,  5.51it/s]Capturing CUDA graphs (PIECEWISE):  78%|███████▊  | 40/51 [00:06<00:01,  6.04it/s]Capturing CUDA graphs (PIECEWISE):  80%|████████  | 41/51 [00:07<00:01,  6.56it/s]Capturing CUDA graphs (PIECEWISE):  82%|████████▏ | 42/51 [00:07<00:01,  6.48it/s]Capturing CUDA graphs (PIECEWISE):  84%|████████▍ | 43/51 [00:07<00:01,  6.69it/s]Capturing CUDA graphs (PIECEWISE):  86%|████████▋ | 44/51 [00:07<00:00,  7.07it/s]Capturing CUDA graphs (PIECEWISE):  88%|████████▊ | 45/51 [00:07<00:00,  7.30it/s]Capturing CUDA graphs (PIECEWISE):  90%|█████████ | 46/51 [00:07<00:00,  7.41it/s]Capturing CUDA graphs (PIECEWISE):  92%|█████████▏| 47/51 [00:07<00:00,  7.67it/s]Capturing CUDA graphs (PIECEWISE):  94%|█████████▍| 48/51 [00:07<00:00,  7.87it/s]Capturing CUDA graphs (PIECEWISE):  96%|█████████▌| 49/51 [00:08<00:00,  7.98it/s]Capturing CUDA graphs (PIECEWISE):  98%|█████████▊| 50/51 [00:08<00:00,  7.79it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:08<00:00,  7.48it/s]Capturing CUDA graphs (PIECEWISE): 100%|██████████| 51/51 [00:08<00:00,  6.08it/s]
+Capturing CUDA graphs (FULL):   0%|          | 0/51 [00:00<?, ?it/s]Capturing CUDA graphs (FULL):   2%|▏         | 1/51 [00:00<00:06,  8.03it/s]Capturing CUDA graphs (FULL):   4%|▍         | 2/51 [00:00<00:06,  7.84it/s]Capturing CUDA graphs (FULL):   6%|▌         | 3/51 [00:00<00:05,  8.48it/s]Capturing CUDA graphs (FULL):   8%|▊         | 4/51 [00:00<00:05,  8.29it/s]Capturing CUDA graphs (FULL):  10%|▉         | 5/51 [00:00<00:05,  8.78it/s]Capturing CUDA graphs (FULL):  12%|█▏        | 6/51 [00:00<00:05,  9.00it/s]Capturing CUDA graphs (FULL):  14%|█▎        | 7/51 [00:00<00:04,  9.24it/s]Capturing CUDA graphs (FULL):  16%|█▌        | 8/51 [00:00<00:04,  9.42it/s]Capturing CUDA graphs (FULL):  18%|█▊        | 9/51 [00:00<00:04,  9.51it/s]Capturing CUDA graphs (FULL):  20%|█▉        | 10/51 [00:01<00:04,  9.62it/s]Capturing CUDA graphs (FULL):  22%|██▏       | 11/51 [00:01<00:04,  9.71it/s]Capturing CUDA graphs (FULL):  24%|██▎       | 12/51 [00:01<00:04,  9.72it/s]Capturing CUDA graphs (FULL):  25%|██▌       | 13/51 [00:01<00:03,  9.66it/s]Capturing CUDA graphs (FULL):  27%|██▋       | 14/51 [00:01<00:04,  8.87it/s]Capturing CUDA graphs (FULL):  29%|██▉       | 15/51 [00:01<00:03,  9.16it/s]Capturing CUDA graphs (FULL):  31%|███▏      | 16/51 [00:01<00:04,  8.53it/s]Capturing CUDA graphs (FULL):  33%|███▎      | 17/51 [00:01<00:04,  6.94it/s]Capturing CUDA graphs (FULL):  35%|███▌      | 18/51 [00:02<00:04,  7.48it/s]Capturing CUDA graphs (FULL):  37%|███▋      | 19/51 [00:02<00:04,  7.14it/s]Capturing CUDA graphs (FULL):  39%|███▉      | 20/51 [00:02<00:04,  7.74it/s]Capturing CUDA graphs (FULL):  41%|████      | 21/51 [00:02<00:03,  7.61it/s]Capturing CUDA graphs (FULL):  43%|████▎     | 22/51 [00:02<00:03,  8.07it/s]Capturing CUDA graphs (FULL):  45%|████▌     | 23/51 [00:02<00:03,  8.47it/s]Capturing CUDA graphs (FULL):  47%|████▋     | 24/51 [00:02<00:03,  8.77it/s]Capturing CUDA graphs (FULL):  49%|████▉     | 25/51 [00:02<00:02,  8.95it/s]Capturing CUDA graphs (FULL):  51%|█████     | 26/51 [00:03<00:02,  9.07it/s]Capturing CUDA graphs (FULL):  53%|█████▎    | 27/51 [00:03<00:02,  9.17it/s]Capturing CUDA graphs (FULL):  55%|█████▍    | 28/51 [00:03<00:02,  9.23it/s]Capturing CUDA graphs (FULL):  57%|█████▋    | 29/51 [00:03<00:02,  9.27it/s]Capturing CUDA graphs (FULL):  59%|█████▉    | 30/51 [00:03<00:02,  9.32it/s]Capturing CUDA graphs (FULL):  61%|██████    | 31/51 [00:03<00:02,  8.46it/s]Capturing CUDA graphs (FULL):  63%|██████▎   | 32/51 [00:03<00:02,  8.74it/s]Capturing CUDA graphs (FULL):  65%|██████▍   | 33/51 [00:03<00:02,  6.85it/s]Capturing CUDA graphs (FULL):  67%|██████▋   | 34/51 [00:04<00:02,  6.57it/s]Capturing CUDA graphs (FULL):  69%|██████▊   | 35/51 [00:04<00:02,  6.41it/s]Capturing CUDA graphs (FULL):  71%|███████   | 36/51 [00:04<00:02,  6.88it/s]Capturing CUDA graphs (FULL):  73%|███████▎  | 37/51 [00:04<00:01,  7.02it/s]Capturing CUDA graphs (FULL):  75%|███████▍  | 38/51 [00:04<00:01,  7.61it/s]Capturing CUDA graphs (FULL):  76%|███████▋  | 39/51 [00:04<00:01,  8.09it/s]Capturing CUDA graphs (FULL):  78%|███████▊  | 40/51 [00:04<00:01,  8.47it/s]Capturing CUDA graphs (FULL):  80%|████████  | 41/51 [00:04<00:01,  8.71it/s]Capturing CUDA graphs (FULL):  82%|████████▏ | 42/51 [00:05<00:01,  8.95it/s]Capturing CUDA graphs (FULL):  84%|████████▍ | 43/51 [00:05<00:00,  9.07it/s]Capturing CUDA graphs (FULL):  86%|████████▋ | 44/51 [00:05<00:00,  9.19it/s]Capturing CUDA graphs (FULL):  88%|████████▊ | 45/51 [00:05<00:00,  9.26it/s]Capturing CUDA graphs (FULL):  90%|█████████ | 46/51 [00:05<00:00,  9.31it/s]Capturing CUDA graphs (FULL):  92%|█████████▏| 47/51 [00:05<00:00,  9.02it/s]Capturing CUDA graphs (FULL):  94%|█████████▍| 48/51 [00:05<00:00,  9.10it/s]Capturing CUDA graphs (FULL):  96%|█████████▌| 49/51 [00:05<00:00,  8.71it/s]Capturing CUDA graphs (FULL):  98%|█████████▊| 50/51 [00:05<00:00,  8.26it/s]Capturing CUDA graphs (FULL): 100%|██████████| 51/51 [00:06<00:00,  8.64it/s]Capturing CUDA graphs (FULL): 100%|██████████| 51/51 [00:06<00:00,  8.43it/s]
+(EngineCore pid=35) INFO 12-05 04:09:39 [model_runner.py:1127] Graph capturing finished in 16 secs, took 0.47 GiB
+(EngineCore pid=35) INFO 12-05 04:09:39 [gpu_worker.py:971] CUDA graph pool memory: 0.47 GiB (actual), 1.03 GiB (estimated), difference: 0.55 GiB (116.9%).
+(EngineCore pid=35) INFO 12-05 04:09:39 [gpu_worker.py:1034] Free memory on device (139.3/139.81 GiB) on startup. Desired GPU memory utilization is (0.92, 128.63 GiB). Actual usage is 60.15 GiB for consumed memory (weights + non-torch), 1.59 GiB for peak activation, and 0.47 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=71159935120` (66.27 GiB) to fit into requested memory, or `--kv-cache-memory=82617347584` (76.94 GiB) to fully utilize gpu memory. Current kv cache memory in use is 66.89 GiB.
+(EngineCore pid=35) INFO 12-05 04:09:40 [jit_monitor.py:84] Kernel JIT monitor activated; monitored JIT compilations during inference will use mode=warn.
+(EngineCore pid=35) INFO 12-05 04:09:41 [core.py:395] init engine (profile, create kv cache, warmup model) took 103.54 s (compilation: 18.48 s)
+Fetching 14 files:   0%|          | 0/14 [00:00<?, ?it/s]Fetching 14 files: 100%|██████████| 14/14 [00:00<00:00, 1367.27it/s]
+(EngineCore pid=35) INFO 12-05 04:09:42 [kernel.py:467] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'])
+(APIServer pid=8) INFO 12-05 04:09:42 [entry.py:136] Supported tasks: ['generate']
+(APIServer pid=8) WARNING 12-05 04:09:42 [__init__.py:44] SECURITY WARNING: Development endpoints are enabled! This should NOT be used in production!
+(APIServer pid=8) INFO 12-05 04:09:42 [factories.py:89] Scale-out endpoints are disabled. Restart vllm serve with --enable-scale-out to enable them.
+(APIServer pid=8) INFO 12-05 04:09:43 [hf.py:648] Detected the chat template content format to be 'string'. You can set `--chat-template-content-format` to override this.
+(APIServer pid=8) WARNING 12-05 04:09:43 [model.py:1893] Default vLLM sampling parameters have been overridden by the model's `generation_config.json`: `{'temperature': 1.0, 'top_p': 0.95}`. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+(APIServer pid=8) INFO 12-05 04:09:43 [entry.py:140] Starting vLLM server on http://127.0.0.1:8100
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:186] Available routes are:
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /openapi.json, Methods: GET, HEAD
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /docs, Methods: GET, HEAD
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /docs/oauth2-redirect, Methods: GET, HEAD
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /redoc, Methods: GET, HEAD
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /load, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /version, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /kv_event_sources, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /health, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /metrics, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /tokenize, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /detokenize, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/models, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/systemone, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /ping, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /ping, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /invocations, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /reset_prefix_cache, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /reset_mm_cache, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /reset_encoder_cache, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /collective_rpc, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /server_info, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /sleep, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /release_kv_cache_memory, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /wake_up, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /is_sleeping, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /pause, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /resume, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /abort_requests, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /is_paused, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /init_weight_transfer_engine, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /shutdown_weight_transfer_engine, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /start_weight_update, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /start_draft_weight_update, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /update_weights, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /finish_weight_update, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /update_weight_version, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /weight_info, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /weight_checker, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /get_world_size, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/chat/completions, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/chat/completions/batch, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/responses, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/responses/{response_id}, Methods: GET
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/responses/{response_id}/cancel, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/completions, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/messages, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/messages/count_tokens, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /generative_scoring, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /scale_elastic_ep, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /is_scaling_elastic_ep, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/chat/completions/render, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/messages/render, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/completions/render, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/responses/render, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/chat/completions/derender, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /v1/completions/derender, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /inference/v1/generate, Methods: POST
+(APIServer pid=8) INFO 12-05 04:09:43 [launcher.py:195] Route: /inference/v1/abort_requests, Methods: POST
+INFO:     Started server process [8]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     127.0.0.1:57035 - "GET /v1/models HTTP/1.1" 200 OK
+(EngineCore pid=35) WARNING 12-05 04:09:47 [jit_monitor.py:140] Triton kernel JIT compilation during inference: fused_moe_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+(EngineCore pid=35) WARNING 12-05 04:09:47 [jit_monitor.py:140] Triton kernel JIT compilation during inference: _causal_conv1d_fwd_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+(EngineCore pid=35) WARNING 12-05 04:09:47 [jit_monitor.py:140] Triton kernel JIT compilation during inference: _store_prefill_checkpoint_kernel. This causes a latency spike; consider extending warmup to cover this shape/config.
+(APIServer pid=8) INFO 12-05 04:09:54 [loggers.py:335] Engine 000: Avg prompt throughput: 33010.6 tokens/s, Avg generation throughput: 331.4 tokens/s, Running: 143 reqs, Waiting: 113 reqs, GPU KV cache usage: 15.7%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:49839 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:10:04 [loggers.py:335] Engine 000: Avg prompt throughput: 31563.1 tokens/s, Avg generation throughput: 6164.5 tokens/s, Running: 256 reqs, Waiting: 0 reqs, GPU KV cache usage: 27.4%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:63954 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21562 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59926 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:10:14 [loggers.py:335] Engine 000: Avg prompt throughput: 846.6 tokens/s, Avg generation throughput: 10724.6 tokens/s, Running: 256 reqs, Waiting: 0 reqs, GPU KV cache usage: 27.7%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:18015 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54792 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38130 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52013 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:10:24 [loggers.py:335] Engine 000: Avg prompt throughput: 921.5 tokens/s, Avg generation throughput: 10571.4 tokens/s, Running: 255 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.8%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:48151 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29765 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58433 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61677 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47628 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61118 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38382 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21153 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45255 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53500 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49139 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27957 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51564 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20958 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55675 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37790 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49042 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46203 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55828 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20790 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30753 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42363 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25727 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58294 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17432 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51606 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41598 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42309 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56534 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63010 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28930 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28992 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51153 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55109 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40214 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40483 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42158 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58315 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25436 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25759 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30752 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55013 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64952 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40276 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34903 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41522 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56085 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61589 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17413 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24279 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41479 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62481 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27432 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39364 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26515 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64469 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28546 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16897 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42220 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42577 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39805 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45373 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59551 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42072 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28827 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56908 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43747 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30447 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35331 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19247 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28662 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17560 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34084 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43367 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53594 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62878 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29769 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50544 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46373 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26815 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36401 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48394 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26584 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36858 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50886 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17725 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47824 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35555 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23383 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28199 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54222 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47125 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34102 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62215 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24743 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57351 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40731 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51798 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44771 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44575 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46729 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64227 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53058 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21708 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27342 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61210 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57184 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53262 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24231 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34208 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44572 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40068 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37228 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:10:34 [loggers.py:335] Engine 000: Avg prompt throughput: 31128.3 tokens/s, Avg generation throughput: 5147.3 tokens/s, Running: 253 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.1%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:36699 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57532 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60323 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26021 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37726 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41101 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22977 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42969 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35168 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34823 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24147 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57019 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30162 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38874 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52440 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60044 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19654 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23107 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56426 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37938 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37496 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49483 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49905 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17302 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57486 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41391 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20186 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22656 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32443 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16855 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22114 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26860 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25869 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28892 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57457 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61532 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37366 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51026 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34101 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54417 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23371 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52179 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18166 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56079 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18153 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43297 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44534 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36801 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20678 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61410 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46980 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61707 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44490 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19718 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47264 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19648 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35607 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18476 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45772 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50724 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51944 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31095 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61743 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43209 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33862 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39191 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17225 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60736 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:10:44 [loggers.py:335] Engine 000: Avg prompt throughput: 20963.3 tokens/s, Avg generation throughput: 7459.7 tokens/s, Running: 256 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.4%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:42162 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30335 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48331 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27409 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55607 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20026 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50019 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63311 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50706 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27588 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38741 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27729 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55293 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37029 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:10:54 [loggers.py:335] Engine 000: Avg prompt throughput: 3279.4 tokens/s, Avg generation throughput: 9952.6 tokens/s, Running: 255 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.9%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:31463 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38849 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64738 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29764 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32974 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58410 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55786 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62646 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20797 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35594 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39249 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45680 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60923 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42315 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41194 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41696 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57048 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60970 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28164 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64755 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45666 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48535 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58287 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18845 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28177 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47335 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38668 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35853 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20796 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64789 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42549 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41824 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19052 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36787 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46931 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24194 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52867 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36148 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56238 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37555 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44959 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38644 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29155 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56393 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31261 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59608 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41340 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39088 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57623 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28587 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20185 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20495 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42108 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51769 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34622 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37206 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35790 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17737 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24212 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52673 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23427 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22809 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35361 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65103 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34507 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26261 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55938 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27870 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45606 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60244 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20592 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59961 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56285 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24487 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61333 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:11:04 [loggers.py:335] Engine 000: Avg prompt throughput: 20190.0 tokens/s, Avg generation throughput: 6791.8 tokens/s, Running: 256 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.2%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:63631 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41134 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48258 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51331 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36062 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33565 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50435 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57885 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37221 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20641 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17214 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47088 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27959 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60120 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57015 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45810 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28133 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58581 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44526 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17566 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63006 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22348 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42347 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58785 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46890 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57755 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49867 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60823 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41146 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65081 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42899 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24044 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29412 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35329 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47254 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42576 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53918 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39092 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31260 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41027 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41190 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39368 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31019 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55330 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49679 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49942 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16465 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31005 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29954 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28756 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19864 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62375 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38561 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35325 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:11:14 [loggers.py:335] Engine 000: Avg prompt throughput: 16324.5 tokens/s, Avg generation throughput: 7640.8 tokens/s, Running: 255 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.3%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:55124 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19393 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46379 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26131 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52757 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46035 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41011 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20376 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57049 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32089 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59325 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56609 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33034 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26211 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28884 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29759 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64907 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47755 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53784 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58659 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55633 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22459 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53186 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21513 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45827 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25866 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19570 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17505 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51985 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16926 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63447 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44117 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28310 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53789 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55076 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60959 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46757 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24062 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33063 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35462 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19228 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27757 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22713 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51347 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30305 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29512 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31060 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19814 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49260 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35182 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:11:24 [loggers.py:335] Engine 000: Avg prompt throughput: 15989.6 tokens/s, Avg generation throughput: 8076.7 tokens/s, Running: 256 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.4%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:18071 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47686 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22945 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50844 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43323 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46604 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62094 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17086 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36499 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38973 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19180 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60293 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49464 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31368 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23601 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51384 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57919 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22803 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18001 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31673 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:11:34 [loggers.py:335] Engine 000: Avg prompt throughput: 5437.0 tokens/s, Avg generation throughput: 9467.0 tokens/s, Running: 255 reqs, Waiting: 0 reqs, GPU KV cache usage: 29.4%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:45277 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23139 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28573 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30540 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38077 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62592 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46168 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44318 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46984 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26327 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53792 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64494 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50773 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26720 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30519 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23099 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64085 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58984 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23641 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41817 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37073 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30535 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19216 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64374 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48316 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64992 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54066 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61084 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35273 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54289 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22752 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46257 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16770 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62759 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22487 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50923 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24883 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25570 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39671 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41212 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60950 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22674 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44801 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58183 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57547 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37617 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29035 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60616 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17102 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50778 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55779 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29760 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54285 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21590 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22117 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49939 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46748 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38263 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54551 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41929 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28414 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64620 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48046 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16797 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53919 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20703 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16378 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65259 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37606 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42612 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45911 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49324 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35757 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53684 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19953 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24858 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63149 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30259 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54102 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56580 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23886 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31928 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63400 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26954 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29794 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46894 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40659 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63935 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32586 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19983 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62639 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59439 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17922 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62134 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56481 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39443 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37480 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33924 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38130 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47435 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22739 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62949 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42389 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48190 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34349 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54953 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40808 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46448 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:11:44 [loggers.py:335] Engine 000: Avg prompt throughput: 33232.0 tokens/s, Avg generation throughput: 5324.0 tokens/s, Running: 256 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.5%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:36381 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61822 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51838 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61334 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43460 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41959 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42036 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21460 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40152 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55373 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55872 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60612 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18460 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36931 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49251 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16510 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20279 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35007 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56581 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49525 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39192 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30442 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21604 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42831 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50604 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19360 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18385 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48621 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43326 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28714 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:11:54 [loggers.py:335] Engine 000: Avg prompt throughput: 8321.6 tokens/s, Avg generation throughput: 8979.0 tokens/s, Running: 254 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.8%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:44568 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42218 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39124 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57926 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32302 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32099 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44738 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44205 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37993 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20012 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32651 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30496 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60325 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60062 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61776 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45990 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26841 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38984 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55520 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27077 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59955 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52409 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54708 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43381 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35124 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53341 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19054 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32518 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36367 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20810 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19828 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42217 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58858 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19053 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31001 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26144 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40080 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36081 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45681 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43398 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40811 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42616 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58448 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57382 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17536 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16648 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23578 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51717 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18358 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31418 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29642 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18369 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22354 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47056 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:12:04 [loggers.py:335] Engine 000: Avg prompt throughput: 16766.7 tokens/s, Avg generation throughput: 7769.5 tokens/s, Running: 255 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.9%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:63232 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44317 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63870 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30849 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39364 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46301 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27162 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21476 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22407 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43124 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62159 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18672 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48582 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61497 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53267 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57153 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18748 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50444 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45856 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25879 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62301 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50767 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24752 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18437 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21875 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48869 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:12:14 [loggers.py:335] Engine 000: Avg prompt throughput: 8075.1 tokens/s, Avg generation throughput: 9081.3 tokens/s, Running: 255 reqs, Waiting: 0 reqs, GPU KV cache usage: 29.4%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:63843 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19579 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34355 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52902 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21280 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54286 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38106 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32449 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20562 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47720 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30106 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44681 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37744 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31659 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19863 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36944 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51666 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42750 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32417 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21907 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53678 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50052 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32552 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48167 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36411 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44779 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17591 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53183 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56965 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48023 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48268 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48506 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23204 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61558 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40367 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16314 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61450 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43893 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56840 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43384 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53257 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31156 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35767 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46678 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27289 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17006 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41732 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33218 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64636 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38659 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23806 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28758 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38677 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32573 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57809 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39471 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31608 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53116 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40153 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31436 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58468 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30708 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30380 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48678 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42674 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24919 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51296 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43702 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45422 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54071 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37770 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64647 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21181 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40003 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57091 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22869 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31763 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19730 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35885 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21800 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37873 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37668 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60328 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20211 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50140 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43886 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36786 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27395 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19935 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29107 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56510 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22238 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39339 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42454 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60262 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44642 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61353 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52844 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62113 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41512 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61563 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47604 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48940 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51371 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49919 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:12:24 [loggers.py:335] Engine 000: Avg prompt throughput: 32782.9 tokens/s, Avg generation throughput: 5377.5 tokens/s, Running: 255 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.4%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:27163 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36079 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46677 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48520 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59425 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62262 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29146 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42811 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61302 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65237 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49393 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64446 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53779 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47990 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64179 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56871 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24017 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49141 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24238 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29282 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:12:34 [loggers.py:335] Engine 000: Avg prompt throughput: 6018.7 tokens/s, Avg generation throughput: 9465.6 tokens/s, Running: 256 reqs, Waiting: 0 reqs, GPU KV cache usage: 29.1%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:59348 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40093 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31189 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45611 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62937 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60712 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61477 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20372 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56858 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53867 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17876 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38286 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19150 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49688 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49402 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61235 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49634 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61879 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42027 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41003 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55154 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57018 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16894 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55756 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38880 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63096 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40930 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49758 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29831 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26371 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20915 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61716 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22451 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29167 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46676 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57241 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32563 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63248 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48727 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59612 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59998 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18990 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19629 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32253 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39388 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53466 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56419 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16755 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25743 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62503 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28625 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:12:44 [loggers.py:335] Engine 000: Avg prompt throughput: 12843.1 tokens/s, Avg generation throughput: 7821.4 tokens/s, Running: 256 reqs, Waiting: 0 reqs, GPU KV cache usage: 29.2%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:43408 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50500 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64287 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21748 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39788 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24639 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49115 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24770 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28491 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44562 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28316 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25918 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17793 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59682 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41293 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22268 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31747 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16327 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59367 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63767 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52695 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27287 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21710 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54151 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30687 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56236 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56757 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53931 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32830 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33737 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44744 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30230 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47928 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33756 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41703 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29387 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42634 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47009 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60677 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51194 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17753 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40422 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34916 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31359 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63684 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26106 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45350 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54188 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31766 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45095 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16403 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26939 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24895 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:12:54 [loggers.py:335] Engine 000: Avg prompt throughput: 13114.4 tokens/s, Avg generation throughput: 8050.0 tokens/s, Running: 255 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.9%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:49370 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39300 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33526 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52379 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37903 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34926 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20362 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59528 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61285 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47767 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59304 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38335 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24221 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52785 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64558 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31991 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17282 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24749 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36997 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28317 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42960 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63690 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57336 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28568 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24714 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53514 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49805 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56744 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63150 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34974 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64470 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53136 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39784 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35350 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19674 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61229 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26833 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58976 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20035 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22577 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18130 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27461 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39995 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59368 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55950 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40297 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53799 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29412 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45677 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35956 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16276 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30912 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48671 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21552 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55209 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28734 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41697 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48922 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61736 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46997 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64036 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22819 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55290 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55854 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40578 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55844 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18833 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21753 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31073 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55636 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25611 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50121 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21040 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19564 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18229 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22521 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51754 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64459 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65095 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60101 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:13:04 [loggers.py:335] Engine 000: Avg prompt throughput: 17846.8 tokens/s, Avg generation throughput: 6689.0 tokens/s, Running: 252 reqs, Waiting: 0 reqs, GPU KV cache usage: 27.8%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:21509 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34494 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64083 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45030 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64426 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55129 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58759 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19241 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28040 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30486 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39394 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31269 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48061 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49029 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52540 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26259 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40728 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16489 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64495 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22053 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32173 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50466 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42365 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59662 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46410 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40285 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25367 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19832 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51962 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34469 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56706 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54986 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36555 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54522 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41797 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37912 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30771 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:13:14 [loggers.py:335] Engine 000: Avg prompt throughput: 9793.1 tokens/s, Avg generation throughput: 8745.5 tokens/s, Running: 256 reqs, Waiting: 0 reqs, GPU KV cache usage: 28.0%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:38299 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39945 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63170 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24801 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50176 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31891 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31654 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26507 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53834 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56152 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27100 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48528 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16074 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43989 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17531 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37510 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26529 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46950 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57392 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62817 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35243 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40841 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32574 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55331 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42304 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52861 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57367 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53288 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58733 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60837 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65063 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54777 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53264 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29174 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48804 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63010 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60048 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21272 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61275 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23540 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43513 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38148 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54379 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54435 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40769 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17787 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40453 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57259 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47471 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31352 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50565 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51808 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27840 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26168 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32604 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29288 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35215 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54748 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58062 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17583 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59850 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64278 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64907 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32346 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53123 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42197 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63558 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42189 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34450 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19048 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45178 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27537 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30806 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61713 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58798 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44801 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21495 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56583 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58254 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17234 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60267 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51288 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43246 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31275 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43085 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40830 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56175 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18928 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:32518 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37772 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61465 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20484 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22218 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22733 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62186 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52292 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46391 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56956 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17618 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:20402 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63877 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47766 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:13:24 [loggers.py:335] Engine 000: Avg prompt throughput: 202.7 tokens/s, Avg generation throughput: 9632.8 tokens/s, Running: 155 reqs, Waiting: 0 reqs, GPU KV cache usage: 17.1%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:33497 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43620 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24965 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35523 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18247 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31497 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57747 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49437 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44288 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45837 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31099 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22855 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42566 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62765 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31804 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43212 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39569 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33789 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43617 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28460 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:29083 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37402 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44194 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53653 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31748 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33384 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63282 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21257 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41656 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16081 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24066 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19605 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64629 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43707 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:17783 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51772 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53675 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42513 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44108 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43476 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36725 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18685 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38333 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23100 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39023 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22966 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33767 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36631 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28235 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59613 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56307 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:19331 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50842 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52415 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54492 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42091 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24935 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40128 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62986 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61574 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21213 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33002 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61443 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60124 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45978 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44098 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38984 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53577 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34448 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55686 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61532 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55039 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42198 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61762 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56016 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24636 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61968 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44081 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56204 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44389 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50451 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:45406 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:26692 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43639 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33161 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64862 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62594 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:13:34 [loggers.py:335] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 6788.7 tokens/s, Running: 68 reqs, Waiting: 0 reqs, GPU KV cache usage: 7.7%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:32931 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63006 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56747 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62124 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34565 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54878 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63418 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54786 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60835 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33502 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22103 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51799 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36485 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27594 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47899 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23859 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28331 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:22309 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24543 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16352 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:18696 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:40842 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57478 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30176 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25969 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54040 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25538 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56821 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:31382 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:27826 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52129 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57194 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:33126 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63665 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37282 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:21848 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63613 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:34519 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61001 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55921 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35274 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46431 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55065 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:42228 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39032 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16854 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60215 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:39168 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:35749 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64391 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:16274 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23377 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37313 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43282 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23825 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37591 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:25119 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54141 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38826 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:44016 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24705 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64768 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:28452 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:13:44 [loggers.py:335] Engine 000: Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 2992.4 tokens/s, Running: 5 reqs, Waiting: 0 reqs, GPU KV cache usage: 0.6%, Prefix cache hit rate: 0.0%
+INFO:     127.0.0.1:64901 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47350 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:24957 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61918 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64320 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+(APIServer pid=8) INFO 12-05 04:13:44 [launcher.py:254] [shutdown] API server: shutdown triggered
+(APIServer pid=8) INFO 12-05 04:13:44 [launcher.py:270] [shutdown] API server: stopping engine client mode=abort timeout=0s
+(APIServer pid=8) INFO 12-05 04:13:44 [core_client.py:770] [shutdown] MPClient: start timeout=0s
+(APIServer pid=8) INFO 12-05 04:13:44 [core_client.py:772] [shutdown] MPClient: stopping engine manager
+(APIServer pid=8) INFO 12-05 04:13:44 [utils.py:628] [shutdown] Process manager: send sigterm to process EngineCore
+(APIServer pid=8) WARNING 12-05 04:13:44 [utils.py:648] [shutdown] Process manager: force killing remaining processes count=1
+(APIServer pid=8) WARNING 12-05 04:13:44 [utils.py:653] [shutdown] Process manager: force killing remaining process EngineCore pid 35
+(EngineCore pid=35) INFO 12-05 04:13:44 [core.py:1454] [shutdown] EngineCore: trigger received signal=SIGTERM
+(APIServer pid=8) INFO 12-05 04:13:44 [core_client.py:774] [shutdown] MPClient: engine manager stopped
+(APIServer pid=8) INFO 12-05 04:13:44 [core_client.py:775] [shutdown] MPClient: cleaning up background resources
+(APIServer pid=8) INFO 12-05 04:13:44 [core_client.py:777] [shutdown] MPClient: complete
+(APIServer pid=8) INFO 12-05 04:13:44 [launcher.py:279] [shutdown] API server: engine client stopped
+(APIServer pid=8) INFO 12-05 04:13:44 [launcher.py:282] [shutdown] API server: signalling HTTP server shutdown
+(APIServer pid=8) INFO 12-05 04:13:44 [launcher.py:304] [shutdown] API server: shutting down FastAPI HTTP server
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+/usr/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

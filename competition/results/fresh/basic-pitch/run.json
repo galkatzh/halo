@@ -1,0 +1,6 @@
+{
+  "system": "external:competition/results/fresh/basic-pitch/notes.jsonl",
+  "eval_set": "hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl",
+  "n_clips": 1223,
+  "max_tokens": 2048
+}

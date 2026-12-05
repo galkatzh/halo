@@ -1,0 +1,47 @@
+{
+  "system": "/tmp/mtx-hub/bgkb__velvet-harbor-6252/round-02",
+  "sets": {
+    "tables": {
+      "gsm8k": {
+        "repo": "openai/gsm8k",
+        "revision": "740312add88f781978c0658806c59bc2815b9866",
+        "filename": "main/test-00000-of-00001.parquet"
+      },
+      "mmlu": {
+        "repo": "cais/mmlu",
+        "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+        "filename": "all/test-00000-of-00001.parquet"
+      }
+    },
+    "sizes": {
+      "gsm8k": 500,
+      "mmlu": 1000
+    },
+    "seed": 0
+  },
+  "n_items": {
+    "gsm8k": 500,
+    "mmlu": 1000
+  },
+  "enable_thinking": false,
+  "max_tokens": {
+    "gsm8k": 2048,
+    "mmlu": 1024
+  },
+  "report": {
+    "gsm8k": {
+      "n": 500,
+      "accuracy": 0.936,
+      "no_answer": 0.0,
+      "truncated": 0.008,
+      "mean_completion_tokens": 235.216
+    },
+    "mmlu": {
+      "n": 1000,
+      "accuracy": 0.803,
+      "no_answer": 0.007,
+      "truncated": 0.007,
+      "mean_completion_tokens": 100.206
+    }
+  }
+}

@@ -1,0 +1,6 @@
+trained bgkb__velvet-harbor-6252__round-02 vs base nvidia__NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+                                 n            base         trained           delta          ci_low         ci_high       base_only    trained_only
+gsm8k thinking off             500          0.9580          0.9360         -0.0220         -0.0380         -0.0080              12               1
+mmlu thinking off             1000          0.8030          0.8030          0.0000         -0.0190          0.0190              49              49
+gsm8k thinking on              500          0.9400          0.9360         -0.0040         -0.0240          0.0160              14              12
+mmlu thinking on              1000          0.8540          0.8540          0.0000         -0.0150          0.0150              29              29

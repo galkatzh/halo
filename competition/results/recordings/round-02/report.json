@@ -1,0 +1,48 @@
+{
+  "system": "/tmp/mtx-hub/bgkb__velvet-harbor-6252/round-02",
+  "eval_set": "/vol/runs/final-v1/data/eval/maestro-recordings.jsonl",
+  "n_clips": 3283,
+  "max_tokens": 2048,
+  "report": {
+    "overall": {
+      "n": 3283,
+      "reward": 0.6231088660180517,
+      "note_f1": 0.762620161879629,
+      "note_precision": 0.849306433736335,
+      "note_recall": 0.7148730792035399,
+      "note_offset_f1": 0.294609663762777,
+      "frame_f1": 0.5341045205546964,
+      "parse_ok": 1.0,
+      "bad_line_rate": 0.013203893055851894,
+      "truncated": 0.0039597928723728295
+    },
+    "by_kind": {
+      "real": {
+        "n": 3283,
+        "reward": 0.6231088660180517,
+        "note_f1": 0.762620161879629,
+        "note_precision": 0.849306433736335,
+        "note_recall": 0.7148730792035399,
+        "note_offset_f1": 0.294609663762777,
+        "frame_f1": 0.5341045205546964,
+        "parse_ok": 1.0,
+        "bad_line_rate": 0.013203893055851894,
+        "truncated": 0.0039597928723728295
+      }
+    },
+    "by_source": {
+      "maestro": {
+        "n": 3283,
+        "reward": 0.6231088660180517,
+        "note_f1": 0.762620161879629,
+        "note_precision": 0.849306433736335,
+        "note_recall": 0.7148730792035399,
+        "note_offset_f1": 0.294609663762777,
+        "frame_f1": 0.5341045205546964,
+        "parse_ok": 1.0,
+        "bad_line_rate": 0.013203893055851894,
+        "truncated": 0.0039597928723728295
+      }
+    }
+  }
+}

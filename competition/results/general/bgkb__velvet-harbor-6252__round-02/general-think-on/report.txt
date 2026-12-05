@@ -1,0 +1,4 @@
+/tmp/mtx-hub/bgkb__velvet-harbor-6252/round-02, thinking on
+                    n        accuracy       no_answer       truncated  mean_completion_tokens
+gsm8k             500          0.9360          0.0000          0.0500       1176.7480
+mmlu             1000          0.8510          0.0170          0.0370       1137.1340

@@ -1,0 +1,8 @@
+round-02 minus round-01, paired over 542 clips (95% bootstrap interval)
+metric                round-01      round-02          diff           low          high      B higher       B lower
+reward                  0.5948        0.6081        0.0133        0.0076        0.0190           323           211
+note_f1                 0.7120        0.7232        0.0112        0.0051        0.0172           279           190
+note_precision          0.8257        0.8043       -0.0214       -0.0282       -0.0148           188           264
+note_recall             0.6565        0.6859        0.0294        0.0220        0.0368           277           120
+note_offset_f1          0.3034        0.3132        0.0097        0.0000        0.0193           272           221
+frame_f1                0.5345        0.5578        0.0233        0.0154        0.0315           313           219

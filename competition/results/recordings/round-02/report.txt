@@ -1,0 +1,5 @@
+/tmp/mtx-hub/bgkb__velvet-harbor-6252/round-02 on /vol/runs/final-v1/data/eval/maestro-recordings.jsonl (3283 clips)
+                             n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:maestro            3283          0.6231          0.7626          0.8493          0.7149          0.2946          0.5341          1.0000          0.0132          0.0040
+kind:real                 3283          0.6231          0.7626          0.8493          0.7149          0.2946          0.5341          1.0000          0.0132          0.0040
+overall                   3283          0.6231          0.7626          0.8493          0.7149          0.2946          0.5341          1.0000          0.0132          0.0040

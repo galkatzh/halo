@@ -28,13 +28,13 @@ track: "ft-nemotron"
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks: ["modal"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Nemotron 3.5 Lightning transcribes music from Basic Pitch's note confidences: LoRA SFT, then two rounds of offline GRPO"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Post-trains Nemotron 3.5 Lightning (30B-A3B) with Halo to transcribe music. The model has no audio input, so each 5 s clip reaches it as text: per 40 ms frame, the pitches Basic Pitch's note model hears, with a confidence letter and onset cues. It answers one note per line (onset frame, pitch, offset frame). Training is LoRA SFT on 37,163 clips of MAESTRO, GuitarSet, Slakh, Lakh MIDI renders and procedural pieces, then two rounds of offline GRPO rewarded by the mir_eval transcription metrics. On a fresh test set built after training (1,223 clips of performances and pieces no training build holds), note F1 goes from 0.1056 for the base model to 0.6981; Basic Pitch's own notes score 0.611 on the same clips. The code is scripts/music_transcription (data building, conversion, launchers for HF Jobs, Modal and Docker, rewards, eval) and the two recipes examples/sft/nemotron_h/music-transcription-lightning-ep8-lora.yaml and examples/grpo/offline/nemotron_h/music-transcription-lightning-ep8-grpo-lora.yaml."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -54,10 +54,10 @@ base_commit: "e4048dd7cbbfbc71dacf58281fa0f9063675af9f"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
+  command: "docker run --rm --gpus all --ipc=host --entrypoint bash -v \"$PWD:/workspace:ro\" -w /workspace -v /tmp/mtx-eval:/tmp/mtx-eval -v \"$HOME/.cache/huggingface:/root/.cache/huggingface\" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 scripts/music_transcription/launch/eval_models.sh hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl /tmp/mtx-eval/run-$(date +%s) nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 bgkb/halo-competition-submission-music-transcription"       # ONE command that reproduces your result
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -68,18 +68,40 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "note F1 on the fresh test set: mir_eval, onset within 50 ms and pitch exact, mean over clips"        # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: "F1, 0 to 1"
+  baseline: 0.1056    # headline number WITHOUT your change (base commit, or the base model)
+  value: 0.6981       # the same WITH it
+  repeats: 3     # how many times you measured each side. At least 3.
+  seed: 42
+  conditions: "eval/fresh.jsonl of the dataset repo: 1,223 clips of 5 s (MAESTRO v3 recordings 502, Lakh MIDI renders 479, MAESTRO MIDI renders 232, GuitarSet 10), all from performances and pieces that no training build holds, built after training. Greedy decoding (temperature 0), thinking off, at most 2,048 answer tokens, vLLM 0.32.0 in Halo's vLLM image, TP 1, one H200. Three runs per model; greedy runs still differ through bf16 MoE batch numerics, with a standard deviation of 0.0008 note F1. Offset tolerance max(50 ms, 20% of the note). Seed 42 is the training seed of SFT and GRPO; the eval sampling is greedy."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "fresh, reward = 0.6 note F1 + 0.2 note-with-offset F1 + 0.2 frame F1, base model vs round 2, mean of 3 runs", baseline: 0.1035, value: 0.5868}
+    - {label: "fresh, note precision, base model vs round 2, mean of 3 runs", baseline: 0.0799, value: 0.7995}
+    - {label: "fresh, note recall, base model vs round 2, mean of 3 runs", baseline: 0.2106, value: 0.6459}
+    - {label: "fresh, note-with-offset F1, base model vs round 2, mean of 3 runs", baseline: 0.0105, value: 0.2912}
+    - {label: "fresh, frame F1, base model vs round 2, mean of 3 runs", baseline: 0.2033, value: 0.5506}
+    - {label: "fresh, share of answers cut at 2,048 tokens (lower is better), base model vs round 2, mean of 3 runs", baseline: 0.266, value: 0.0052}
+    - {label: "fresh, share of answer lines that do not parse (lower is better), base model vs round 2, mean of 3 runs", baseline: 0.0534, value: 0.0234}
+    - {label: "fresh, note F1 on maestro (502 clips), base model vs round 2, mean of 3 runs", baseline: 0.1004, value: 0.7709}
+    - {label: "fresh, note F1 on synth-lakh (479 clips), base model vs round 2, mean of 3 runs", baseline: 0.1005, value: 0.5541}
+    - {label: "fresh, note F1 on synth-maestro-midi (232 clips), base model vs round 2, mean of 3 runs", baseline: 0.1263, value: 0.8317}
+    - {label: "fresh, note F1 on guitarset (10 clips), base model vs round 2, mean of 3 runs", baseline: 0.1266, value: 0.8351}
+    - {label: "fresh, note F1, Basic Pitch's own notes (baseline column) vs round 2, mean of 3 runs", baseline: 0.611, value: 0.6981}
+    - {label: "fresh, note-with-offset F1, Basic Pitch's own notes (baseline column) vs round 2, mean of 3 runs", baseline: 0.1749, value: 0.2912}
+    - {label: "fresh, frame F1, Basic Pitch's own notes (baseline column) vs round 2, mean of 3 runs", baseline: 0.5764, value: 0.5506}
+    - {label: "40 whole MAESTRO recordings (4.53 h), stitched from 5 s windows, note F1, mean over recordings, Basic Pitch on the whole audio (baseline column) vs round 2", baseline: 0.6964, value: 0.7548}
+    - {label: "40 whole MAESTRO recordings (4.53 h), stitched from 5 s windows, note-with-offset F1, mean over recordings, Basic Pitch on the whole audio (baseline column) vs round 2", baseline: 0.1313, value: 0.3084}
+    - {label: "40 whole MAESTRO recordings (4.53 h), stitched from 5 s windows, frame F1, mean over recordings, Basic Pitch on the whole audio (baseline column) vs round 2", baseline: 0.5328, value: 0.5113}
+    - {label: "general check, gsm8k thinking off (500 items), accuracy, base model vs round 2, one run each", baseline: 0.958, value: 0.936}
+    - {label: "general check, mmlu thinking off (1000 items), accuracy, base model vs round 2, one run each", baseline: 0.803, value: 0.803}
+    - {label: "general check, gsm8k thinking on (500 items), accuracy, base model vs round 2, one run each", baseline: 0.94, value: 0.936}
+    - {label: "general check, mmlu thinking on (1000 items), accuracy, base model vs round 2, one run each", baseline: 0.854, value: 0.854}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,15 +124,15 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "bgkb/halo-competition-submission-music-transcription"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  recipe: "examples/sft/nemotron_h/music-transcription-lightning-ep8-lora.yaml"            # path of the Halo config you trained with
+  command: "cd scripts/music_transcription && python -m launch.hf_jobs --bucket <namespace>/<bucket> --run_name <run> --max_hours 3.5 tier rl --rounds 2 --temperature 1.0 0.7 --data_repo bgkb/halo-competition-submission-music-transcription-data"           # the training command you ran. Its seed goes in result.seed.
+  dataset: "https://huggingface.co/datasets/bgkb/halo-competition-submission-music-transcription-data"           # where your FULL training dataset is, on HuggingFace
+  dataset_code: "scripts/music_transcription/mtx/data"      # path of the code that generated it
+  generated_with: ["local, onnxruntime: Basic Pitch ICASSP 2022 note model from basic-pitch 0.4.0, the features of every prompt", "HF Jobs, vLLM 0.32.0: the SFT and round 1 checkpoints of this run, the sampled answers of GRPO rounds 1 and 2"]    # models that generated the data, each as "<service>: <model>"
+  eval_command: "docker run --rm --gpus all --ipc=host --entrypoint bash -v \"$PWD:/workspace:ro\" -w /workspace -v /tmp/mtx-eval:/tmp/mtx-eval -v \"$HOME/.cache/huggingface:/root/.cache/huggingface\" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 scripts/music_transcription/launch/eval_models.sh hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl /tmp/mtx-eval/run-$(date +%s) bgkb/halo-competition-submission-music-transcription"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_data: "https://huggingface.co/datasets/bgkb/halo-competition-submission-music-transcription-data/blob/main/eval/fresh.jsonl"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -120,7 +142,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
+  used: "Modal: H200 containers of Halo's vLLM and training images with one Volume, through scripts/music_transcription/launch/modal_app.py. Every eval after training ran there: the round pick on val, the fresh test set (base model and round 2, three runs each), the 40 whole recordings and the GSM8K and MMLU check. So did training and evaluating a Dr. GRPO third round that was dropped, early probes, and an extension to lead sheets and chords that is not part of this submission. Modal billed $99.33 in all, from December 1 to 5, 2026. SFT and GRPO rounds 1 and 2 trained on Hugging Face Jobs."          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -149,16 +171,28 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on:
+  - "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (OpenMDW 1.1): the base model"
+  - "Basic Pitch (Bittner et al., ICASSP 2022; spotify/basic-pitch 0.4.0, Apache-2.0): its note model makes every prompt's features, and its notes are the comparison system"
+  - "MAESTRO v3.0.0 (Hawthorne et al., ICLR 2019; CC BY-NC-SA 4.0): piano recordings and their MIDI, also rendered with SoundFonts"
+  - "GuitarSet (Xi et al., ISMIR 2018; CC BY 4.0): guitar recordings and annotations"
+  - "BabySlakh, the first 20 tracks of Slakh2100 (Manilow et al., WASPAA 2019; CC BY 4.0), and the split lists of slakh-utils (CC BY 4.0)"
+  - "Lakh MIDI dataset, LMD-matched and the clean MIDI subset (Raffel, 2016; CC BY 4.0): MIDI rendered with SoundFonts"
+  - "SoundFonts: GeneralUser GS 2.0 (S. Christian Collins, GeneralUser GS license), MuseScore General (MIT), FluidR3 GM (MIT), Salamander Grand Piano (Alexander Holm, CC BY 3.0)"
+  - "Aachen Impulse Response database 1.4 (MIT) and pyroomacoustics (MIT): room responses"
+  - "Libraries: FluidSynth (LGPL-2.1) with pyfluidsynth (MIT), pedalboard (GPL-3.0), pretty_midi (MIT), mido (MIT), librosa (ISC), soxr (LGPL-2.1), music21 (BSD-3), onnxruntime (MIT), soundfile (BSD-3), pyarrow (Apache-2.0); mir_eval (MIT) checks the scorer in tests"
+  - "vLLM 0.32.0 (Apache-2.0), in Halo's vLLM image: sampling and eval"
+  - "GSM8K (Cobbe et al., 2021; MIT) and MMLU (Hendrycks et al., 2021; MIT): the general check"
+# anyone else's published work you reused. You only get credit for what you add on top.
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+artifacts: ["competition/results"]       # paths with logs, traces or profiles
+agents: [{name: "Claude Code", model: "claude-opus-5-5"}, {name: "Claude Code subagents", model: "claude-haiku-5-5"}]          # coding agents used: - {name: "Claude Code", model: "..."}
+notes: "The eval runs in Halo's public vLLM image, public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0, since the training image has no vLLM; on the host it needs Docker with GPUs only. eval_command scores the model named last: put nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 there for the base. run.command scores both models, then writes the clip-by-clip comparison (mtx.evaluate.paired). Each run writes a new directory under /tmp/mtx-eval, named by the time, because mtx.evaluate.run resumes a directory it finds. Inside the vLLM image the same eval is: bash scripts/music_transcription/launch/eval_models.sh <eval set> <new output dir> <model>... The model repo's root is GRPO round 2, the submitted model; its sft/ and round-01/ folders hold the earlier checkpoints. Training ran on Hugging Face Jobs, 2 H200 per stage, as three launches of one run: tier sft --build_dir <the train clip build>, then tier rl (round 1, sampled at temperature 1.0), then tier rl --rounds 2 --temperature 0.7. finetune.command runs the same stages in one launch from the published dataset, whose root is laid out as the run's data. GRPO uses examples/grpo/offline/nemotron_h/music-transcription-lightning-ep8-grpo-lora.yaml. SFT: LoRA r 32, alpha 64 on q/k/v/o, in_proj/out_proj and up/down_proj, 2 epochs, 111 steps of 64 packed rows of up to 16,384 tokens, lr 1e-4. GRPO: per round 1,024 prompts with 8 sampled answers each, reward 0.6 note F1 + 0.2 note-with-offset F1 + 0.2 frame F1, kl_beta 0.04, lr 5e-6, 128 steps. Model choice: during development the rounds were compared on the train build's test split (competition/results/development), so the reported test set was built afterwards from performances and pieces no build holds; on the val split (542 clips) round 2 beats round 1 by +0.0112 note F1 (95% interval +0.0051 to +0.0172). A third round, with the GRPO and with the Dr. GRPO loss, scored lower and was dropped. Overlap: clips/fresh-v1-bpnote/overlap-vs-train-v1.json in the dataset repo finds no exact or near duplicate between the fresh set and the training build, by audio or by notes. Basic Pitch ran with its default thresholds on the same audio and was scored by the same scorer (mtx.evaluate.run --external); competition/results/README.md says how to rerun it. All result files and logs are in competition/results."           # free form: anything else the judges should know
+limitations: "Each answer covers 5 s; whole pieces are transcribed window by window and stitched, which was measured on 40 MAESTRO piano recordings only. The model reads Basic Pitch's output, not the audio: a note Basic Pitch does not hear at all stays missed, and frame F1 stays below Basic Pitch's own (0.5506 against 0.5764 on the fresh set, 0.5113 against 0.5328 on the recordings). It writes pitch, onset and offset only: no velocity, instrument, drums or score. Real recordings in the data are piano (MAESTRO) and guitar (GuitarSet, 10 clips in the fresh set); every other instrument is rendered from MIDI with SoundFonts, and Lakh renders stay the hardest source (0.5541 note F1). GSM8K accuracy with thinking off drops by 0.022 (95% interval -0.038 to -0.008, 500 items); MMLU is unchanged, and with thinking on neither moves beyond its interval. The eval needs vLLM and downloads about 60 GB per model. MAESTRO's CC BY-NC-SA 4.0 license makes the dataset non-commercial. Training was not rerun end to end from the published dataset: its pull-data stage was run against it and gives rows identical to those trained on, and the recipes match the configs the runs saved."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

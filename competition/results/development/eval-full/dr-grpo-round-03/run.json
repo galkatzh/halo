@@ -1,0 +1,6 @@
+{
+  "system": "/vol/runs/sft-bp-v1-dr/rounds/round-03/train/checkpoint-128",
+  "eval_set": "/vol/runs/sft-bp-v1-dr/data/eval/eval-full.jsonl",
+  "n_clips": 1800,
+  "max_tokens": 2048
+}

@@ -1,0 +1,4 @@
+nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16, thinking on
+                    n        accuracy       no_answer       truncated  mean_completion_tokens
+gsm8k             500          0.9400          0.0000          0.0400       1059.0100
+mmlu             1000          0.8090          0.0650          0.0380       1149.6060

@@ -1,0 +1,9 @@
+nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 on /vol/runs/final-v1/data/eval/fresh.jsonl (1223 clips)
+                                        n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:guitarset                       10          0.1710          0.1272          0.0737          0.5841          0.0264          0.4542          1.0000          0.0084          0.1000
+source:maestro                        502          0.0923          0.1003          0.0750          0.2115          0.0123          0.1618          0.9841          0.0550          0.2610
+source:synth-lakh                     479          0.1094          0.1001          0.0787          0.1749          0.0091          0.2499          0.9916          0.0465          0.2401
+source:synth-maestro-midi             232          0.1117          0.1239          0.0939          0.2524          0.0114          0.1897          0.9914          0.0649          0.2414
+kind:real                             512          0.0938          0.1008          0.0750          0.2188          0.0126          0.1675          0.9844          0.0541          0.2578
+kind:synthetic                        711          0.1101          0.1079          0.0837          0.2002          0.0098          0.2303          0.9916          0.0523          0.2405
+overall                              1223          0.1033          0.1049          0.0800          0.2080          0.0110          0.2040          0.9886          0.0530          0.2478
