@@ -1,0 +1,9 @@
+/models/velvet/round-02 minus nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16, paired over 1223 clips (95% bootstrap interval)
+A = nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16, B = /models/velvet/round-02
+metric                       A             B          diff           low          high      B higher       B lower
+reward                  0.1032        0.5885        0.4854        0.4760        0.4946          1217             6
+note_f1                 0.1055        0.6996        0.5940        0.5830        0.6050          1219             3
+note_precision          0.0789        0.7990        0.7201        0.7099        0.7300          1220             2
+note_recall             0.2144        0.6476        0.4332        0.4198        0.4459          1176            40
+note_offset_f1          0.0092        0.2916        0.2824        0.2702        0.2943          1154            27
+frame_f1                0.2021        0.5531        0.3510        0.3410        0.3610          1180            43

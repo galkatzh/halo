@@ -1,0 +1,9 @@
+/models/velvet/round-02 on /data/fresh.jsonl (1223 clips)
+                                        n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:guitarset                       10          0.7576          0.8426          0.8011          0.8986          0.4967          0.7634          1.0000          0.0000          0.0000
+source:maestro                        502          0.6300          0.7716          0.8625          0.7177          0.3021          0.5334          1.0000          0.0196          0.0040
+source:synth-lakh                     479          0.4891          0.5561          0.6805          0.5003          0.2232          0.5552          1.0000          0.0158          0.0042
+source:synth-maestro-midi             232          0.6969          0.8336          0.9063          0.7893          0.4012          0.5824          1.0000          0.0000          0.0000
+kind:real                             512          0.6325          0.7730          0.8613          0.7212          0.3059          0.5378          1.0000          0.0194          0.0039
+kind:synthetic                        711          0.5569          0.6467          0.7542          0.5946          0.2813          0.5641          1.0000          0.0110          0.0028
+overall                              1223          0.5885          0.6996          0.7990          0.6476          0.2916          0.5531          1.0000          0.0142          0.0033

@@ -1,0 +1,12 @@
+{
+  "what": "run.command's eval_models.sh, timed on 1 H200 from a clean export of the submitted code, with an empty Hugging Face cache",
+  "hardware": "1 H200 on Modal, 8 CPUs, 96 GiB RAM",
+  "image": "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0",
+  "date": "2026-12-05",
+  "differs_from_run_command": "the repos were not public yet: round 2 was downloaded from bgkb/velvet-harbor-6252 (round-02/) inside the timed window and passed as a local path, and the eval set was a byte-identical local copy of eval/fresh.jsonl",
+  "seconds": {
+    "download_round_02": 80.4,
+    "eval_models": 706.0,
+    "total": 786.4
+  }
+}

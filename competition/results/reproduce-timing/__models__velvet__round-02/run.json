@@ -1,0 +1,6 @@
+{
+  "system": "/models/velvet/round-02",
+  "eval_set": "/data/fresh.jsonl",
+  "n_clips": 1223,
+  "max_tokens": 2048
+}
