@@ -146,21 +146,25 @@ def resolve_passage_notes(passage_id: str, window_answers: Mapping[str, str]) ->
     return stitch_window_notes(windows)
 
 
-def build_engrave_prompt(notes: Iterable[Note], n_frames: int = PASSAGE_FRAMES) -> str:
-    """The user message asking for the score of a passage of `n_frames` frames from its transcribed notes."""
+def build_engrave_prompt(notes: Iterable[Note], n_frames: int = PASSAGE_FRAMES, layout: NoteLayout = "numbers") -> str:
+    """The user message asking for the score of a passage of `n_frames` frames from its transcribed notes, written
+    in `layout`."""
     return ENGRAVE_PROMPT_TEMPLATE.format(
-        notes_input=describe_notes_input(n_frames),
+        notes_input=describe_notes_input(n_frames, layout),
         n_frames=n_frames,
         classes=", ".join(PITCH_CLASSES),
-        notes=encode_notes(notes),
+        notes=encode_input_notes(notes, layout),
     )
 
 
 def build_engrave_messages(
-    notes: Iterable[Note], n_frames: int = PASSAGE_FRAMES, target: str | None = None
+    notes: Iterable[Note],
+    n_frames: int = PASSAGE_FRAMES,
+    target: str | None = None,
+    layout: NoteLayout = "numbers",
 ) -> list[dict[str, str]]:
     """Chat messages for pass 2 of one passage; with `target`, the assistant turn an SFT row trains on."""
-    messages = [{"role": "user", "content": build_engrave_prompt(notes, n_frames)}]
+    messages = [{"role": "user", "content": build_engrave_prompt(notes, n_frames, layout)}]
     if target is not None:
         messages.append({"role": "assistant", "content": target})
     return messages

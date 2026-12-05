@@ -107,6 +107,12 @@ def test_window_rows_then_engrave_rows_carry_pass_one_answers_through():
     sft_row = build_engrave_row(passage, answers, sft=True)
     assert sft_row["messages"][1]["content"].endswith(passage["score"])
     assert "bar 1 0 12 25 38" in sft_row["messages"][1]["content"]
+    # By name, the prompt changes and the answer and the notes the grader reads do not.
+    named_sft = build_engrave_row(passage, answers, sft=True, layout="names")
+    assert "<notes>\n0 C4:10\n130 D4:140\n</notes>" in named_sft["messages"][0]["content"]
+    assert named_sft["messages"][1] == sft_row["messages"][1]
+    named_eval = build_engrave_row(passage, answers, sft=False, layout="names")
+    assert named_eval["prompt"] == named_sft["messages"][:1] and named_eval["input_notes"] == eval_row["input_notes"]
 
 
 def test_input_notes_read_as_numbers_or_as_names_grouped_by_onset():
