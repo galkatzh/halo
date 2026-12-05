@@ -1,0 +1,85 @@
+{
+  "name": "fresh-v1",
+  "seed": 2,
+  "window_s": 5.0,
+  "features": {
+    "top_k": 8,
+    "floor_db": -30.0
+  },
+  "soundfonts": [
+    "soundfont-fluidr3",
+    "soundfont-generaluser",
+    "soundfont-musescore",
+    "soundfont-salamander"
+  ],
+  "renderers": {
+    "pitched": {
+      "fluidsynth": 0.5,
+      "additive": 0.12,
+      "subtractive": 0.08,
+      "fm": 0.1,
+      "plucked": 0.1,
+      "wavetable": 0.1
+    },
+    "drums": {
+      "fluidsynth": 0.6,
+      "drumkit": 0.4
+    }
+  },
+  "exclude": [
+    "train-v1",
+    "dev-v1",
+    "train-v1-sample"
+  ],
+  "sources": {
+    "guitarset": {
+      "clips": {
+        "test": 400
+      },
+      "effects": {
+        "clean": 0.4,
+        "light": 0.4,
+        "heavy": 0.2
+      }
+    },
+    "maestro": {
+      "clips": {
+        "test": 1200
+      },
+      "effects": {
+        "clean": 0.5,
+        "light": 0.35,
+        "heavy": 0.15
+      }
+    },
+    "synth-lakh": {
+      "clips": {
+        "test": 936
+      },
+      "effects": {
+        "clean": 0.3,
+        "light": 0.45,
+        "heavy": 0.25
+      }
+    },
+    "synth-maestro-midi": {
+      "clips": {
+        "test": 708
+      },
+      "effects": {
+        "clean": 0.3,
+        "light": 0.45,
+        "heavy": 0.25
+      },
+      "renderers": {
+        "pitched": {
+          "fluidsynth": 0.6,
+          "additive": 0.25,
+          "fm": 0.05,
+          "plucked": 0.05,
+          "wavetable": 0.05
+        }
+      }
+    }
+  }
+}

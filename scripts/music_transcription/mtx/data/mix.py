@@ -1,7 +1,8 @@
 """The mix config of a build: clips per source and split, renderer weights, effects tiers and augmentation.
 
 A mix is a JSON file (see `mixes/*.json`). Source sections override the top-level `renderers` and `augment`;
-a top-level `features` section overrides DSP parameters of `mtx.data.features.FEATURES` for the whole build.
+a top-level `features` section overrides DSP parameters of `mtx.data.features.FEATURES` for the whole build, and
+`exclude` names finished builds whose windows this one leaves out (an eval set of windows nothing has seen).
 """
 
 from __future__ import annotations
@@ -56,6 +57,7 @@ class Mix:
     sources: dict[str, SourceMix]
     soundfonts: tuple[str, ...] = ()  # SoundFont assets fluidsynth renders draw from
     features: FeatureConfig = FEATURES
+    exclude: tuple[str, ...] = ()  # builds under <data-root>/clips: a window overlapping one of their clips is skipped
 
     @property
     def uses_fluidsynth(self) -> bool:
@@ -82,7 +84,17 @@ def _validate_weights(weights: dict[str, float], allowed: set[str], what: str) -
 def load_mix(path: Path) -> Mix:
     """Parse and validate a mix file; unknown keys raise."""
     raw = json.loads(path.read_text())
-    unknown = set(raw) - {"name", "seed", "window_s", "renderers", "augment", "sources", "soundfonts", "features"}
+    unknown = set(raw) - {
+        "name",
+        "seed",
+        "window_s",
+        "renderers",
+        "augment",
+        "sources",
+        "soundfonts",
+        "features",
+        "exclude",
+    }
     if unknown:
         raise ValueError(f"{path}: unknown keys {sorted(unknown)}")
     features = raw.get("features", {})
@@ -123,6 +135,7 @@ def load_mix(path: Path) -> Mix:
         sources=sources,
         soundfonts=tuple(raw.get("soundfonts", ())),
         features=replace(FEATURES, **features),
+        exclude=tuple(raw.get("exclude", ())),
     )
     if mix.uses_fluidsynth and not mix.soundfonts:
         raise ValueError(f'{path}: fluidsynth renderers need a top-level "soundfonts" list of SoundFont assets')

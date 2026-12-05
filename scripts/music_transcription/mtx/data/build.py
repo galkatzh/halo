@@ -7,6 +7,7 @@ Writes `<data-root>/clips/<mix name>/<split>/part-<shard>.parquet` and `meta/sha
 piece, so every clip of a piece is built by one shard; the output is the same for any `--workers`. Without
 `--workers` the pool is as large as free memory (or `--max-memory-gb`) and the CPU quota allow. Workers build from
 the parent's piece lists, so files added under the data root while a build runs cannot move a clip to another piece.
+A mix's `exclude` builds must be finished: their clips' windows are read before planning.
 Then run `python -m mtx.data.finalize <build dir>` for the eval sets, the overlap report and `metadata.json`.
 """
 
@@ -18,7 +19,7 @@ import os
 import resource
 import time
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from multiprocessing import get_context
 from pathlib import Path
@@ -112,21 +113,49 @@ def resolve_worker_peak_gb(paths: BuildPaths) -> float:
     return WORKER_BASE_GB + max(sf.path.stat().st_size for sf in soundfonts) / 2**30
 
 
-def build_context(paths: BuildPaths, mix: Mix, pieces: dict[tuple[str, Split], list[Piece]]) -> BuildContext:
+def load_built_windows(build_dirs: Iterable[Path]) -> dict[str, list[tuple[float, float]]]:
+    """Piece id -> (start, end) in the piece's seconds of every clip of finished builds; raises for a directory
+    with no clip table. An augmented clip's window is in its stretched render's time, so it is scaled back."""
+    windows: dict[str, list[tuple[float, float]]] = {}
+    for build_dir in build_dirs:
+        parts = sorted(build_dir.glob("*/part-*.parquet"))
+        if not parts:
+            raise FileNotFoundError(f"{build_dir} holds no clip table: build it before a mix that excludes it")
+        for part in parts:
+            columns = ["piece_id", "window_start_s", "duration_s", "render"]
+            for r in pq.read_table(part, columns=columns).to_pylist():
+                stretch = json.loads(r["render"]).get("augment", {}).get("stretch", 1.0) if r["render"] else 1.0
+                start = r["window_start_s"] / stretch
+                windows.setdefault(r["piece_id"], []).append((start, start + r["duration_s"] / stretch))
+    return windows
+
+
+def build_context(
+    paths: BuildPaths,
+    mix: Mix,
+    pieces: dict[tuple[str, Split], list[Piece]],
+    excluded: dict[str, list[tuple[float, float]]],
+) -> BuildContext:
     """Load a worker's sources, tokenizer, SoundFont presets (if the mix renders with them) and room bank."""
     return BuildContext(
         mix=mix,
         sources=build_sources(mix, paths.raw_root),
         pieces=pieces,
+        excluded=excluded,
         tokenizer=load_tokenizer(paths.tokenizer),
         fluid=FluidRenderer(require_soundfonts(paths.raw_root, mix.soundfonts)) if mix.uses_fluidsynth else None,
         rooms=load_room_bank(paths.rooms) if mix.uses_effects else None,
     )
 
 
-def _init_worker(paths: BuildPaths, mix: Mix, pieces: dict[tuple[str, Split], list[Piece]]) -> None:
+def _init_worker(
+    paths: BuildPaths,
+    mix: Mix,
+    pieces: dict[tuple[str, Split], list[Piece]],
+    excluded: dict[str, list[tuple[float, float]]],
+) -> None:
     global _worker_ctx
-    _worker_ctx = build_context(paths, mix, pieces)
+    _worker_ctx = build_context(paths, mix, pieces, excluded)
 
 
 def build_task(ctx: BuildContext, jobs: Sequence[ClipJob]) -> list[dict]:
@@ -186,16 +215,20 @@ def run_shard(paths: BuildPaths, shard: int, num_shards: int, workers: int) -> d
     mix, pieces = build_plan(paths)
     tasks = plan_tasks(mix, pieces, shard, num_shards)
     out_dir = paths.data_root / "clips" / mix.name
+    excluded = load_built_windows(paths.data_root / "clips" / name for name in mix.exclude)
     writer = _ShardWriter(out_dir, shard)
     counts: Counter[str] = Counter()
     tokens: dict[str, list[int]] = {"prompt": [], "target": []}
     if workers <= 1:
-        ctx = build_context(paths, mix, pieces)
+        ctx = build_context(paths, mix, pieces, excluded)
         results = ((build_task(ctx, jobs), _read_peak_rss_mb()) for jobs in tasks)
         pool = None
     else:
         pool = get_context("spawn").Pool(
-            workers, initializer=_init_worker, initargs=(paths, mix, pieces), maxtasksperchild=TASKS_PER_WORKER
+            workers,
+            initializer=_init_worker,
+            initargs=(paths, mix, pieces, excluded),
+            maxtasksperchild=TASKS_PER_WORKER,
         )
         results = pool.imap(_run_task, tasks)
     worker_peak_mb = 0.0

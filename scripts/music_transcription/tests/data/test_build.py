@@ -6,10 +6,11 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
+import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 from mtx.data import build
-from mtx.data.clips import resolve_piece_slot
+from mtx.data.clips import is_excluded_window, resolve_piece_slot
 from mtx.data.mix import load_mix
 from mtx.data.rooms import RoomBank, load_room_bank, save_room_bank
 
@@ -94,3 +95,48 @@ def test_a_shard_is_the_same_for_any_worker_count(tmp_path, tokenizer_source):
         tables.append(pq.read_table(root / "clips" / "t" / "train" / "part-00000.parquet"))
     assert tables[0].equals(tables[1])
     assert len(set(tables[0]["audio_flac"].to_pylist())) == 8
+
+
+def _write_procedural_mix(path: Path, clips: int, exclude: list[str] | None = None) -> Path:
+    mix = {
+        "name": path.stem,
+        "seed": 0,
+        "renderers": {"pitched": {"fm": 1}, "drums": {"drumkit": 1}},
+        "sources": {"synth-procedural": {"clips": {"train": clips}}},
+    }
+    path.write_text(json.dumps(mix | ({"exclude": exclude} if exclude else {})))
+    return path
+
+
+def test_a_mix_that_excludes_a_build_skips_every_window_of_it(tmp_path, tokenizer_source):
+    def run(mix: Path) -> list[dict]:
+        build.run_shard(build.BuildPaths(tmp_path, mix, tokenizer_source, tmp_path / "rooms"), 0, 1, 1)
+        return pq.read_table(tmp_path / "clips" / mix.stem / "train" / "part-00000.parquet").to_pylist()
+
+    first = run(_write_procedural_mix(tmp_path / "first.json", 4))
+    fresh = run(_write_procedural_mix(tmp_path / "fresh.json", 8, exclude=["first"]))
+    # A procedural piece per clip, one window each: the fresh build keeps the four pieces the first did not use.
+    assert len(first) == 4 and len(fresh) == 4
+    assert not {r["piece_id"] for r in first} & {r["piece_id"] for r in fresh}
+    with pytest.raises(FileNotFoundError, match="holds no clip table"):
+        run(_write_procedural_mix(tmp_path / "late.json", 8, exclude=["never-built"]))
+
+
+def test_built_windows_are_in_the_pieces_time(tmp_path):
+    rows = [
+        {
+            "piece_id": "p",
+            "window_start_s": 12.0,
+            "duration_s": 5.0,
+            "render": json.dumps({"augment": {"stretch": 1.25}}),
+        },
+        {"piece_id": "p", "window_start_s": 30.0, "duration_s": 5.0, "render": ""},
+    ]
+    (tmp_path / "b" / "test").mkdir(parents=True)
+    pq.write_table(pa.Table.from_pylist(rows), tmp_path / "b" / "test" / "part-00000.parquet")
+    # A stretched render's 5 s cover 4 s of the piece, from 12 / 1.25.
+    assert build.load_built_windows([tmp_path / "b"]) == {"p": [(9.6, 13.6), (30.0, 35.0)]}
+    excluded = build.load_built_windows([tmp_path / "b"])
+    assert not is_excluded_window(excluded, "p", 13.6, 18.6)  # touching is not overlapping
+    assert is_excluded_window(excluded, "p", 13.5, 18.5) and is_excluded_window(excluded, "p", 25.5, 30.5)
+    assert not is_excluded_window(excluded, "q", 10.0, 15.0)

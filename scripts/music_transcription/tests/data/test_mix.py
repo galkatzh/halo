@@ -49,3 +49,11 @@ def test_clips_are_built_with_the_mix_features(tmp_path, tokenizer):
 
     assert peaks_per_frame({"top_k": 2}) == 2
     assert peaks_per_frame(None) > 2
+
+
+def test_a_mix_names_the_builds_it_excludes(tmp_path):
+    path = tmp_path / "mix.json"
+    path.write_text(json.dumps({"name": "fresh", "seed": 2, "exclude": ["train-v1"], "sources": {}}))
+    assert load_mix(path).exclude == ("train-v1",)
+    path.write_text(json.dumps({"name": "plain", "seed": 2, "sources": {}}))
+    assert load_mix(path).exclude == ()

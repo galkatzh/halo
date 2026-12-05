@@ -79,6 +79,9 @@ class BuildContext:
     tokenizer: Tokenizer
     fluid: FluidRenderer | None
     rooms: RoomBank | None
+    # Piece id -> (start, end) in the piece's seconds of every clip the mix's excluded builds hold. Keyed by piece id
+    # alone, so a recording and the renders of its MIDI exclude each other.
+    excluded: dict[str, list[tuple[float, float]]] = field(default_factory=dict)
     _tracks: dict[tuple[str, str], list[Track]] = field(default_factory=dict)
 
     def load_tracks(self, piece: Piece) -> list[Track]:
@@ -121,8 +124,16 @@ def _window_notes(tracks: list[Track], start_s: float, end_s: float) -> list[dic
     return out
 
 
+def is_excluded_window(
+    excluded: dict[str, list[tuple[float, float]]], piece_id: str, start: float, end: float
+) -> bool:
+    """Whether the window [start, end) of a piece overlaps a clip of an excluded build; touching ends do not overlap."""
+    return any(start < b and a < end for a, b in excluded.get(piece_id, ()))
+
+
 def build_clip(ctx: BuildContext, job: ClipJob) -> dict | None:
-    """The clip-table row of `job`, or None when the job would repeat an existing clip (a real clip re-used clean)."""
+    """The clip-table row of `job`, or None when the job would repeat an existing clip (a real clip re-used clean) or
+    overlap a clip of an excluded build."""
     mix = ctx.mix
     smix = mix.sources[job.source]
     source = ctx.sources[job.source]
@@ -141,6 +152,8 @@ def build_clip(ctx: BuildContext, job: ClipJob) -> dict | None:
     if not starts:
         return None
     window_idx, render_idx = slot % len(starts), slot // len(starts)
+    if is_excluded_window(ctx.excluded, piece.piece_id, starts[window_idx], starts[window_idx] + mix.window_s):
+        return None
     clip_id = f"{job.source}:{piece.piece_id}:{window_idx}:{render_idx}"
     seed = resolve_seed(mix.seed, clip_id)
     tier: Tier = "clean" if is_real and job.split != "train" else _choose_tier(smix.effects, build_rng(seed, "tier"))
