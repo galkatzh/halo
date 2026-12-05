@@ -14,12 +14,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import random
 import re
 from collections.abc import Sequence
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from mtx.evaluate.bootstrap import RESAMPLES, SEED, bootstrap_mean_difference
 from mtx.evaluate.generation import Completions, SamplingParams, generate_records, load_jsonl
 from mtx.evaluate.run import GENERATIONS_FILE, REPORT_JSON, REPORT_TABLE, RUN_FILE, validate_run_settings
 from mtx.evaluate.serving import add_endpoint_args, open_endpoint_pool
@@ -32,8 +32,6 @@ SETS_MANIFEST = "manifest.json"
 THINKING_MODES = {"off": False, "on": True}
 # Answer budget per mode and benchmark; with thinking on it holds the reasoning too.
 ANSWER_TOKENS = {"off": {"gsm8k": 2048, "mmlu": 1024}, "on": {"gsm8k": 8192, "mmlu": 8192}}
-BOOTSTRAP_RESAMPLES = 10_000
-BOOTSTRAP_SEED = 0
 COMPARISON_JSON = "comparison.json"
 COMPARISON_TABLE = "comparison.txt"
 _THINK_END = "</think>"
@@ -126,16 +124,15 @@ def bootstrap_difference(base: Sequence[bool], trained: Sequence[bool], *, resam
     if len(base) != len(trained) or not base:
         raise ValueError(f"paired samples differ in size or are empty: {len(base)} vs {len(trained)}")
     diffs = [int(t) - int(b) for b, t in zip(base, trained, strict=True)]
-    rng = random.Random(seed)
     n = len(diffs)
-    means = sorted(sum(rng.choices(diffs, k=n)) / n for _ in range(resamples))
+    delta, ci_low, ci_high = bootstrap_mean_difference(diffs, resamples=resamples, seed=seed)
     return {
         "n": n,
         "base": sum(base) / n,
         "trained": sum(trained) / n,
-        "delta": sum(diffs) / n,
-        "ci_low": means[int(0.025 * resamples)],
-        "ci_high": means[int(0.975 * resamples) - 1],
+        "delta": delta,
+        "ci_low": ci_low,
+        "ci_high": ci_high,
         "base_only": diffs.count(-1),
         "trained_only": diffs.count(1),
     }
@@ -255,8 +252,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--trained_root", type=Path, required=True)
     p.add_argument("--output_dir", type=Path, required=True)
     p.add_argument("--thinking", nargs="+", choices=sorted(THINKING_MODES), default=list(THINKING_MODES))
-    p.add_argument("--resamples", type=int, default=BOOTSTRAP_RESAMPLES)
-    p.add_argument("--seed", type=int, default=BOOTSTRAP_SEED)
+    p.add_argument("--resamples", type=int, default=RESAMPLES)
+    p.add_argument("--seed", type=int, default=SEED)
     return parser
 
 

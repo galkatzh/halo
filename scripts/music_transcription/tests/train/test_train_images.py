@@ -14,8 +14,9 @@ from pathlib import Path
 
 import pytest
 from launch import docker_run
-from launch.plan import HALO_IMAGES, IMAGE_CODE_ROOT, IMAGE_PYTHONPATH
+from launch.plan import HALO_IMAGES, IMAGE_CODE_ROOT, IMAGE_PYTHONPATH, VLLM_IMAGE
 from mtx.rl.rounds import RunLayout, load_done, save_done
+from mtx.train.convert import Filters, convert_build
 from train_fixtures import REPO_ROOT
 
 pytestmark = pytest.mark.skipif(os.environ.get("MTX_TEST_IMAGES") != "1", reason="set MTX_TEST_IMAGES=1 to run")
@@ -50,6 +51,34 @@ def test_sampling_and_eval_run_in_the_vllm_image(clip_build: Path, tmp_path: Pat
     evaluate = ["eval", "--model", "sft", "--eval_set", "eval-mini", "--gpus", "0", "--tp", "1"]
     _docker_run(tmp_path, "stage", "--stage_gpus", "0", "--", *evaluate, "--endpoint_args", endpoint)
     assert json.loads((layout.eval_dir("sft", "eval-mini") / "report.json").read_text())["report"]["overall"]["n"] == 5
+
+
+def test_eval_models_scores_each_model_and_compares_them_in_the_vllm_image(clip_build: Path, tmp_path: Path):
+    filters = Filters(max_prompt_tokens=10**6, max_target_tokens=10**6, rl_fraction=0.0)
+    convert_build(clip_build, tmp_path / "data", filters)
+    script = f"{IMAGE_CODE_ROOT}/scripts/music_transcription/launch/eval_models.sh"
+    out = "/work/out"
+    command = ["docker", "run", "--rm", *shlex.split(DOCKER_CAPS), "--user", f"{os.getuid()}:{os.getgid()}"]
+    command += ["-e", "PYTHONDONTWRITEBYTECODE=1", "-e", "HOME=/work", "-v", f"{REPO_ROOT}:{IMAGE_CODE_ROOT}:ro"]
+    command += [
+        "-v",
+        f"{tmp_path}:/work",
+        "--entrypoint",
+        "bash",
+        VLLM_IMAGE,
+        script,
+        "/work/data/eval/eval-mini.jsonl",
+    ]
+    fake = ["--vllm_command", FAKE_IN_IMAGE, "--startup_timeout", "120", "--gpus", "0"]
+    result = subprocess.run([*command, out, "org/base", "org/tuned", "--", *fake], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr[-3000:]
+    for tag in ("org__base", "org__tuned"):
+        assert json.loads((tmp_path / "out" / tag / "report.json").read_text())["report"]["overall"]["n"] == 5
+    comparison = json.loads((tmp_path / "out" / "org__tuned-vs-org__base" / "comparison.json").read_text())
+    assert (comparison["a"], comparison["b"], comparison["n"]) == ("org/base", "org/tuned", 5)
+    assert comparison["metrics"]["note_f1"]["diff"] == 0.0  # the fake answers every model alike
+    again = subprocess.run([*command, out, "org/base"], capture_output=True, text=True)
+    assert again.returncode == 2 and "give each run a new output directory" in again.stderr
 
 
 @pytest.mark.skipif(not os.environ.get("MTX_TEST_TOKENIZER"), reason="set MTX_TEST_TOKENIZER to a tokenizer dir")

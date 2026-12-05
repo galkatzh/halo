@@ -12,10 +12,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import random
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from mtx.evaluate.bootstrap import bootstrap_mean_difference
 from mtx.evaluate.generation import load_jsonl
 from mtx.fmt import Note, decode_notes, notes_from_seconds
 from mtx.score import score_notes
@@ -23,7 +23,6 @@ from mtx.sheet.two_pass import stitch_window_notes
 
 MODEL_SYSTEM = "model"
 METRICS = ("note_f1", "note_precision", "note_recall", "note_offset_f1", "frame_f1")
-BOOTSTRAP_SAMPLES = 10_000
 
 
 def stitch_answers(recordings: Sequence[dict], windows: Sequence[dict], answers: Mapping[str, str]) -> dict:
@@ -70,14 +69,6 @@ def score_recordings(recordings: Sequence[dict], systems: Mapping[str, Mapping[s
     return out
 
 
-def bootstrap_difference(diffs: Sequence[float], seed: int = 0) -> tuple[float, float, float]:
-    """Mean of paired differences and its 95% percentile-bootstrap interval."""
-    rng = random.Random(seed)
-    n = len(diffs)
-    means = sorted(sum(rng.choices(diffs, k=n)) / n for _ in range(BOOTSTRAP_SAMPLES))
-    return sum(diffs) / n, means[int(0.025 * BOOTSTRAP_SAMPLES)], means[int(0.975 * BOOTSTRAP_SAMPLES) - 1]
-
-
 def build_piece_report(scored: Sequence[dict]) -> dict:
     """Means over recordings per system, and the model minus each other system, paired over recordings."""
     systems = list(scored[0]["scores"])
@@ -87,7 +78,7 @@ def build_piece_report(scored: Sequence[dict]) -> dict:
             m: dict(
                 zip(
                     ("mean", "low", "high"),
-                    bootstrap_difference([r["scores"][MODEL_SYSTEM][m] - r["scores"][other][m] for r in scored]),
+                    bootstrap_mean_difference([r["scores"][MODEL_SYSTEM][m] - r["scores"][other][m] for r in scored]),
                     strict=True,
                 )
             )
