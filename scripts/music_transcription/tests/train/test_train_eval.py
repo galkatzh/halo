@@ -37,9 +37,13 @@ def _record(source: str, kind: str, reward: float, note_f1: float, finish: str =
 
 def test_heuristic_transcribes_clean_peaks_and_drops_overtones():
     clip = build_clip(random.Random(5), "c", piece_id="p", split="test", source="s", kind="real")
-    answer = build_heuristic_answer(clip["prompt"], clip["n_frames"], min_level=1, drop_overtones=True)
+    answer = build_heuristic_answer(
+        clip["prompt"], clip["n_frames"], min_level=1, drop_overtones=True, merge_cue_runs=False
+    )
     assert answer == clip["target"]
-    with_overtones = build_heuristic_answer(clip["prompt"], clip["n_frames"], min_level=1, drop_overtones=False)
+    with_overtones = build_heuristic_answer(
+        clip["prompt"], clip["n_frames"], min_level=1, drop_overtones=False, merge_cue_runs=False
+    )
     extra = set(with_overtones.splitlines()) - set(clip["target"].splitlines())
     assert {int(line.split()[1]) for line in extra} == {n.pitch + 24 for n in fmt.decode_notes(clip["target"]).notes}
 
@@ -47,7 +51,20 @@ def test_heuristic_transcribes_clean_peaks_and_drops_overtones():
 def test_heuristic_min_level_drops_quiet_cues():
     clip = build_clip(random.Random(6), "c", piece_id="p", split="test", source="s", kind="real")
     # Note cues are level 7: at 8 nothing is left.
-    assert build_heuristic_answer(clip["prompt"], clip["n_frames"], min_level=8, drop_overtones=True) == "none"
+    answer = build_heuristic_answer(
+        clip["prompt"], clip["n_frames"], min_level=8, drop_overtones=True, merge_cue_runs=False
+    )
+    assert answer == "none"
+
+
+def test_heuristic_merges_a_run_of_cues_into_one_note():
+    # Pitch 60 carries cues in frames 2 to 4 and sounds to frame 9; a new cue at frame 9 starts a second note.
+    frames = {t: [fmt.Peak(60, 6, t in (2, 3, 4, 9))] for t in range(2, 12)}
+    prompt = fmt.build_prompt(fmt.encode_frames(frames), 20)
+    per_cue = build_heuristic_answer(prompt, 20, min_level=1, drop_overtones=False, merge_cue_runs=False)
+    assert per_cue == "2 60 3\n3 60 4\n4 60 9\n9 60 12"
+    merged = build_heuristic_answer(prompt, 20, min_level=1, drop_overtones=False, merge_cue_runs=True)
+    assert merged == "2 60 9\n9 60 12"
 
 
 def test_report_averages_per_clip_and_splits_by_source_and_kind():

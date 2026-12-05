@@ -42,7 +42,7 @@ WORKER_PEAK_GB = 0.8
 # Frames around a reference onset in which a peak (or a cue) counts as visible.
 VISIBLE_FRAMES = (-1, 1)
 # The eval baseline as `mtx.evaluate.run --heuristic` scores it by default.
-HEURISTIC = {"min_level": 1, "drop_overtones": True}
+HEURISTIC = {"min_level": 1, "drop_overtones": True, "merge_cue_runs": False}
 QUALITY = (
     "visible",
     "cued",

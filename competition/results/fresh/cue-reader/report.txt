@@ -1,0 +1,9 @@
+heuristic on hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl (1223 clips)
+                                        n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:guitarset                       10          0.5844          0.6130          0.4819          0.8883          0.3447          0.7384          1.0000          0.0000          0.0000
+source:maestro                        502          0.5542          0.7144          0.6337          0.8477          0.1427          0.4853          1.0000          0.0000          0.0000
+source:synth-lakh                     479          0.4914          0.5473          0.5267          0.6115          0.1941          0.6211          1.0000          0.0000          0.0000
+source:synth-maestro-midi             232          0.6065          0.7713          0.7022          0.8829          0.1529          0.5659          1.0000          0.0000          0.0000
+kind:real                             512          0.5548          0.7124          0.6307          0.8485          0.1466          0.4902          1.0000          0.0000          0.0000
+kind:synthetic                        711          0.5290          0.6204          0.5840          0.7000          0.1807          0.6031          1.0000          0.0000          0.0000
+overall                              1223          0.5398          0.6589          0.6036          0.7622          0.1664          0.5558          1.0000          0.0000          0.0000

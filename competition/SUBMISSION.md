@@ -37,9 +37,10 @@ answer tokens, vLLM 0.32.0, one H200; training seed 42.
 | Answers cut at 2,048 tokens; answer lines that do not parse (lower is better) | 0.266; 0.0534 | 0.0052; 0.0234 |
 | Note F1: MAESTRO 502 / Lakh renders 479 / MAESTRO MIDI renders 232 / GuitarSet 10 clips | 0.1004 / 0.1005 / 0.1263 / 0.1266 | 0.7709 / 0.5541 / 0.8317 / 0.8351 |
 
-| Against Basic Pitch's own notes | Basic Pitch | Round 2 |
+| Against systems with no LLM | Other system | Round 2 |
 |---|---|---|
-| Fresh set: note F1 / note-with-offset F1 / frame F1 | 0.611 / 0.1749 / 0.5764 | 0.6981 / 0.2912 / 0.5506 |
+| Fresh set, Basic Pitch's own notes: note F1 / note-with-offset F1 / frame F1 | 0.611 / 0.1749 / 0.5764 | 0.6981 / 0.2912 / 0.5506 |
+| Fresh set, the cue reader, a rule that writes a note at every run of start cues in the prompt: same metrics | 0.659 / 0.1665 / 0.5559 | 0.6981 / 0.2912 / 0.5506 |
 | 40 whole MAESTRO recordings (4.53 h), stitched from 5 s windows: note F1 / note-with-offset F1 / frame F1 | 0.6964 / 0.1313 / 0.5328 | 0.7548 / 0.3084 / 0.5113 |
 
 | General check, one run each | Base | Round 2 |
@@ -47,7 +48,10 @@ answer tokens, vLLM 0.32.0, one H200; training seed 42.
 | GSM8K (500), thinking off / on | 0.958 / 0.94 | 0.936 / 0.936 |
 | MMLU (1000), thinking off / on | 0.803 / 0.854 | 0.803 / 0.854 |
 
-Every run, with its answers and logs, is in `competition/results`.
+The cue reader beats Basic Pitch's own decoder, so the gap to it is what the LLM learned: +0.0389 note F1 (95%
+interval +0.0318 to +0.0460) and +0.1243 note-with-offset F1, paired over the fresh set, 0.0291 note F1 with each
+clip's first 3 frames left out. `competition/results/fresh/errors` sorts every false and missed note by kind. Every
+run, with its answers and logs, is in `competition/results`.
 
 ## How to reproduce
 
@@ -79,7 +83,8 @@ Licenses and versions are in `builds_on` of `submission.yaml`.
 
 Each answer covers 5 s; whole pieces are stitched window by window, measured on piano recordings only. The model reads
 Basic Pitch's output, not the audio, so a note Basic Pitch does not hear stays missed, and frame F1 stays below Basic
-Pitch's own. It writes pitch, onset and offset only. Real recordings are piano and guitar; other instruments are
+Pitch's own. It finds fewer fast repeated notes than Basic Pitch (4,699 against 5,316 of the 12,860 notes restruck within
+80 ms). It writes pitch, onset and offset only. Real recordings are piano and guitar; other instruments are
 rendered from MIDI, and Lakh renders stay the hardest source. GSM8K with thinking off drops by 0.022; MMLU does not
 move. MAESTRO's license makes the dataset non-commercial. Training was not rerun end to end from the published dataset.
 

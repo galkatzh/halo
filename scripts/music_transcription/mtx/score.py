@@ -44,6 +44,14 @@ class Scores:
 
 def count_matched_notes(ref: list[Note], est: list[Note], *, with_offset: bool, fps: int = FPS) -> int:
     """Size of the maximum matching between reference and estimated notes under mir_eval's rules."""
+    return len(resolve_note_matches(ref, est, with_offset=with_offset, fps=fps))
+
+
+def resolve_note_matches(
+    ref: list[Note], est: list[Note], *, with_offset: bool, fps: int = FPS
+) -> list[tuple[int, int]]:
+    """The maximum matching between reference and estimated notes under mir_eval's rules, as `(ref index, est index)`
+    pairs sorted by reference index."""
     candidates: list[list[int]] = []
     for r in ref:
         r_dur = (r.offset - r.onset) / fps
@@ -58,7 +66,7 @@ def count_matched_notes(ref: list[Note], est: list[Note], *, with_offset: bool, 
                 continue
             row.append(j)
         candidates.append(row)
-    return len(resolve_maximum_matching(candidates, len(est)))
+    return resolve_maximum_matching(candidates, len(est))
 
 
 def resolve_maximum_matching(candidates: list[list[int]], n_right: int) -> list[tuple[int, int]]:

@@ -94,6 +94,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--keep_overtones", action="store_true", help="Heuristic: keep cues an overtone interval above a louder one."
     )
+    parser.add_argument(
+        "--merge_cue_runs",
+        action="store_true",
+        help="Heuristic: one note for a run of onset cues in consecutive frames, not one per cue.",
+    )
     return parser.parse_args()
 
 
@@ -107,12 +112,16 @@ def main() -> None:
     settings = {"system": system, "eval_set": args.eval_set, "n_clips": len(rows), "max_tokens": args.max_tokens}
     if args.heuristic:
         settings |= {"min_level": args.min_level, "drop_overtones": not args.keep_overtones}
+        if args.merge_cue_runs:
+            settings |= {"merge_cue_runs": True}
     if args.retry_truncated:
         settings |= {"retry_truncated": args.retry_truncated, "retry_temperature": args.retry_temperature}
     validate_run_settings(args.output_dir, settings)
     generations = args.output_dir / GENERATIONS_FILE
     if args.heuristic:
-        complete = build_heuristic_completer(min_level=args.min_level, drop_overtones=not args.keep_overtones)
+        complete = build_heuristic_completer(
+            min_level=args.min_level, drop_overtones=not args.keep_overtones, merge_cue_runs=args.merge_cue_runs
+        )
         records = generate_records(rows, complete, params, generations, max_workers=1)
     elif args.external:
         records = generate_records(rows, build_external_completer(args.external), params, generations, max_workers=1)

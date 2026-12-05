@@ -1,0 +1,38 @@
+1223 clips, 72825 reference notes
+
+The input
+  reference notes: start cue                           54787
+  reference notes: pitch heard, no start cue            8973
+  reference notes: nothing at that pitch                9065
+  start cues: real                                     52452
+  start cues: false                                    33536
+
+                                                  cue reader     Basic Pitch         round 2
+notes written                                          85988           60863           54066
+matched                                                52408           39745           42618
+note F1, notes in frames 0 to 2 left out              0.6733          0.6206          0.7025
+answers of 5+ notes, all one frame                         0               0              18
+false notes
+  second start of one note                              2911             638             480
+  start 80 to 120 ms off                                2340            4159            1552
+  restart inside a held note                            6435            5631            2717
+  echo after a note ended                               4652            2506            1206
+  partial of a sounding note                           10918            3880            3232
+  octave below a sounding note                          1757            1085             703
+  1 or 2 semitones off                                   516             176             236
+  other                                                 4051            3043            1322
+missed reference notes, by the input at their onset
+  start cue                                             2379           16220           13832
+  pitch heard, no start cue                             8973            7983            7698
+  nothing at that pitch                                 9065            8877            8677
+start cues
+  real cue, kept                                       52452           36968           40011
+  real cue, dropped                                        0           15484           12441
+  false cue, kept                                      33536           14807            8455
+  false cue, dropped                                       0           18729           25081
+notes with no start cue within a frame
+  matched                                                  0            1164            1639
+  false                                                    0            4372            2866
+hard reference notes found
+  on a partial of a sounding note (of 26749)           17559           12001           12684
+  restruck within 80 ms (of 12860)                      7438            5316            4699

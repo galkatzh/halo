@@ -1,0 +1,9 @@
+round 2 minus cue reader, paired over 1223 clips (95% bootstrap interval)
+A = cue reader, B = round 2
+metric                       A             B          diff           low          high      B higher       B lower
+reward                  0.5398        0.5870        0.0472        0.0408        0.0534           801           422
+note_f1                 0.6589        0.6979        0.0390        0.0319        0.0460           760           461
+note_precision          0.6036        0.7991        0.1956        0.1879        0.2031          1155            64
+note_recall             0.7622        0.6458       -0.1165       -0.1230       -0.1098           106          1006
+note_offset_f1          0.1664        0.2908        0.1244        0.1123        0.1363           812           399
+frame_f1                0.5558        0.5519       -0.0040       -0.0117        0.0037           637           586

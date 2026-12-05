@@ -22,7 +22,9 @@ _N_FRAMES = re.compile(r"(\d+) frames in total")
 
 def build_answers(prompt: str, n: int) -> list[str]:
     n_frames = int(_N_FRAMES.search(prompt).group(1))
-    lines = build_heuristic_answer(prompt, n_frames, min_level=1, drop_overtones=True).splitlines()
+    lines = build_heuristic_answer(
+        prompt, n_frames, min_level=1, drop_overtones=True, merge_cue_runs=False
+    ).splitlines()
     return ["\n".join(lines[: len(lines) - i]) or fmt.EMPTY_ANSWER for i in range(n)]
 
 

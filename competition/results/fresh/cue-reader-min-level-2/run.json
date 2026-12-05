@@ -1,0 +1,9 @@
+{
+  "system": "heuristic",
+  "eval_set": "hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl",
+  "n_clips": 1223,
+  "max_tokens": 2048,
+  "min_level": 2,
+  "drop_overtones": false,
+  "merge_cue_runs": true
+}
