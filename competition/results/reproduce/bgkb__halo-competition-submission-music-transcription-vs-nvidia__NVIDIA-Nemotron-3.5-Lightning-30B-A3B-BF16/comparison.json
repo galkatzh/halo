@@ -1,0 +1,63 @@
+{
+  "a": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+  "b": "bgkb/halo-competition-submission-music-transcription",
+  "a_path": "/tmp/mtx-eval/run-1796453227/nvidia__NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/generations.jsonl",
+  "b_path": "/tmp/mtx-eval/run-1796453227/bgkb__halo-competition-submission-music-transcription/generations.jsonl",
+  "n": 1223,
+  "metrics": {
+    "reward": {
+      "a": 0.10278116016940357,
+      "b": 0.5875728746121096,
+      "diff": 0.48479171444270597,
+      "low": 0.4750044735993817,
+      "high": 0.49414162238274445,
+      "b_higher": 1216,
+      "b_lower": 7
+    },
+    "note_f1": {
+      "a": 0.10556645969054568,
+      "b": 0.6988329656778667,
+      "diff": 0.593266505987321,
+      "low": 0.5817169447321218,
+      "high": 0.6043164953495629,
+      "b_higher": 1216,
+      "b_lower": 5
+    },
+    "note_precision": {
+      "a": 0.07929899673182525,
+      "b": 0.8002353302255487,
+      "diff": 0.7209363334937235,
+      "low": 0.7105498617274938,
+      "high": 0.7308718628324749,
+      "b_higher": 1219,
+      "b_lower": 2
+    },
+    "note_recall": {
+      "a": 0.21336863331067374,
+      "b": 0.6468869575268089,
+      "diff": 0.43351832421613506,
+      "low": 0.41989885660834714,
+      "high": 0.4467207811108546,
+      "b_higher": 1169,
+      "b_lower": 39
+    },
+    "note_offset_f1": {
+      "a": 0.009339955149354623,
+      "b": 0.2946579407669178,
+      "diff": 0.2853179856175632,
+      "low": 0.2731532709546547,
+      "high": 0.2973646429376382,
+      "b_higher": 1151,
+      "b_lower": 32
+    },
+    "frame_f1": {
+      "a": 0.20049115901298503,
+      "b": 0.5490285509820175,
+      "diff": 0.3485373919690325,
+      "low": 0.3379353160413183,
+      "high": 0.35901406702480937,
+      "b_higher": 1168,
+      "b_lower": 55
+    }
+  }
+}

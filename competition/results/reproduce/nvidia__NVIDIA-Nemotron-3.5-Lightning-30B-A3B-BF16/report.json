@@ -1,0 +1,96 @@
+{
+  "system": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+  "eval_set": "hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl",
+  "n_clips": 1223,
+  "max_tokens": 2048,
+  "report": {
+    "overall": {
+      "n": 1223,
+      "reward": 0.10278116016940357,
+      "note_f1": 0.10556645969054568,
+      "note_precision": 0.07929899673182525,
+      "note_recall": 0.21336863331067374,
+      "note_offset_f1": 0.009339955149354623,
+      "frame_f1": 0.20049115901298503,
+      "parse_ok": 0.9795584627964022,
+      "bad_line_rate": 0.0612374811359583,
+      "truncated": 0.28699918233851185
+    },
+    "by_kind": {
+      "real": {
+        "n": 512,
+        "reward": 0.0925491823755623,
+        "note_f1": 0.10115819775484447,
+        "note_precision": 0.07373134860864274,
+        "note_recall": 0.22424277763758255,
+        "note_offset_f1": 0.009779937645810964,
+        "frame_f1": 0.161474567985609,
+        "parse_ok": 0.98046875,
+        "bad_line_rate": 0.049938001696795666,
+        "truncated": 0.294921875
+      },
+      "synthetic": {
+        "n": 711,
+        "reward": 0.11014933545835819,
+        "note_f1": 0.10874090429121938,
+        "note_precision": 0.08330832983881463,
+        "note_recall": 0.2055380258628857,
+        "note_offset_f1": 0.00902311824613993,
+        "frame_f1": 0.22858749460513203,
+        "parse_ok": 0.9789029535864979,
+        "bad_line_rate": 0.06943471262191081,
+        "truncated": 0.2812939521800281
+      }
+    },
+    "by_source": {
+      "guitarset": {
+        "n": 10,
+        "reward": 0.15405214754807697,
+        "note_f1": 0.12176550454143986,
+        "note_precision": 0.07066904286346806,
+        "note_recall": 0.5659460025589058,
+        "note_offset_f1": 0.02090507093974501,
+        "frame_f1": 0.39151160521453077,
+        "parse_ok": 1.0,
+        "bad_line_rate": 0.0091683038637852,
+        "truncated": 0.2
+      },
+      "maestro": {
+        "n": 502,
+        "reward": 0.09132402370678709,
+        "note_f1": 0.10074769363558958,
+        "note_precision": 0.07379235071512032,
+        "note_recall": 0.21743594048775539,
+        "note_offset_f1": 0.00955832144473658,
+        "frame_f1": 0.15689215688543126,
+        "parse_ok": 0.9800796812749004,
+        "bad_line_rate": 0.050767099936075005,
+        "truncated": 0.2968127490039841
+      },
+      "synth-lakh": {
+        "n": 479,
+        "reward": 0.10909975534457814,
+        "note_f1": 0.0994780430037192,
+        "note_precision": 0.07791841819414042,
+        "note_recall": 0.17654720769666224,
+        "note_offset_f1": 0.007809961565313623,
+        "frame_f1": 0.25116286171176727,
+        "parse_ok": 0.9770354906054279,
+        "bad_line_rate": 0.0705333277937042,
+        "truncated": 0.2797494780793319
+      },
+      "synth-maestro-midi": {
+        "n": 232,
+        "reward": 0.11231635646913682,
+        "note_f1": 0.12786551875980817,
+        "note_precision": 0.0944366387948446,
+        "note_recall": 0.26539406854228664,
+        "note_offset_f1": 0.011527868462156308,
+        "frame_f1": 0.18197714613927743,
+        "parse_ok": 0.9827586206896551,
+        "bad_line_rate": 0.06705984492410862,
+        "truncated": 0.28448275862068967
+      }
+    }
+  }
+}

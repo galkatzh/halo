@@ -55,9 +55,9 @@ Every run, with its answers and logs, is in `competition/results`.
 docker run --rm --gpus all --ipc=host --entrypoint bash -v "$PWD:/workspace:ro" -w /workspace -v /tmp/mtx-eval:/tmp/mtx-eval -v "$HOME/.cache/huggingface:/root/.cache/huggingface" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 scripts/music_transcription/launch/eval_models.sh hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl /tmp/mtx-eval/run-$(date +%s) nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 bgkb/halo-competition-submission-music-transcription
 ```
 
-It scores the base model, then the trained one, then compares them clip by clip. It needs 1 GPU. On one H200 with an
-empty Hugging Face cache it took 13.1 min, both models' downloads included, and scored 0.1055 and 0.6996 note F1
-(`competition/results/reproduce-timing`). Training, on Hugging Face Jobs with 2 H200 per stage, from
+It scores the base model, then the trained one, then compares them clip by clip. It needs 1 GPU. Run unchanged on one
+H200 with no Hugging Face token and an empty cache, it took 13.9 min, both models' downloads included, and scored
+0.1056 and 0.6988 note F1 (`competition/results/reproduce`). Training, on Hugging Face Jobs with 2 H200 per stage, from
 `scripts/music_transcription`:
 
 ```bash

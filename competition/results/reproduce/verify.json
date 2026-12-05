@@ -1,0 +1,9 @@
+{
+  "what": "run.command as the manifest gives it, after the model and dataset were made public, from a clean export of the submitted code (commit bfdbb93d), with no Hugging Face token and an empty Hugging Face cache",
+  "how": "Modal runs no Docker, so the container was Halo's vLLM image itself and ran what docker would: bash plus the arguments after the image name, from /workspace",
+  "command_in_image": "bash scripts/music_transcription/launch/eval_models.sh hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl /tmp/mtx-eval/run-$(date +%s) nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 bgkb/halo-competition-submission-music-transcription",
+  "hardware": "1 H200 on Modal, 8 CPUs, 96 GiB RAM",
+  "image": "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0",
+  "date": "2026-12-05",
+  "seconds": 831.3
+}
