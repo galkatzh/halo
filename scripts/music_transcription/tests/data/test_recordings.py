@@ -4,10 +4,12 @@ a clip's target notes, and the whole reference notes for stitching."""
 from pathlib import Path
 
 import numpy as np
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 import soundfile as sf
 from mtx.data import note_model
-from mtx.data.recordings import build_recording, find_unheard_pieces
+from mtx.data.recordings import build_recording, find_unheard_pieces, load_built_pieces
 from mtx.data.sources.base import NoteEvent, Piece, Track
 from mtx.fmt import Note, decode_notes, encode_notes, notes_from_seconds
 
@@ -37,13 +39,20 @@ def _event(onset_s: float, offset_s: float, pitch: int) -> NoteEvent:
     return NoteEvent(onset_s, offset_s, pitch, 80, 0, False)
 
 
-def test_unheard_pieces_are_those_no_excluded_build_holds():
+def test_unheard_pieces_are_those_whose_recording_no_excluded_build_holds(tmp_path: Path):
     pieces = [Piece("maestro", pid, split, "CC") for pid, split in (("b", "test"), ("a", "test"), ("c", "train"))]
     source = _Recordings(pieces, [])
-    assert [p.piece_id for p in find_unheard_pieces(source, "test", {})] == ["a", "b"]
-    assert [p.piece_id for p in find_unheard_pieces(source, "test", {"a": [(0.0, 5.0)]})] == ["b"]
+    built = [{"source": "maestro", "piece_id": "a"}, {"source": "synth-maestro-midi", "piece_id": "b"}]
+    (tmp_path / "old" / "test").mkdir(parents=True)
+    pq.write_table(pa.Table.from_pylist(built), tmp_path / "old" / "test" / "part-00000.parquet")
+    # A render of b's MIDI was built, its recording was not.
+    assert load_built_pieces([tmp_path / "old"], "maestro") == {"a"}
+    assert [p.piece_id for p in find_unheard_pieces(source, "test", set())] == ["a", "b"]
+    assert [p.piece_id for p in find_unheard_pieces(source, "test", {"a"})] == ["b"]
     with pytest.raises(ValueError, match="no test piece outside the excluded builds"):
-        find_unheard_pieces(source, "test", {"a": [(0.0, 5.0)], "b": [(10.0, 15.0)]})
+        find_unheard_pieces(source, "test", {"a", "b"})
+    with pytest.raises(FileNotFoundError, match="holds no clip table"):
+        load_built_pieces([tmp_path / "never-built"], "maestro")
 
 
 def test_a_recording_is_every_window_from_its_start(tmp_path: Path):

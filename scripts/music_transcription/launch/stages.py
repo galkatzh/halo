@@ -251,6 +251,8 @@ def stage_eval(layout: RunLayout, args: argparse.Namespace) -> None:
     retry = getattr(args, "retry_truncated", 0)
     if retry:
         tag = f"{tag}@retry{retry}-t{args.retry_temperature:g}"
+    if getattr(args, "repeat", 1) > 1:
+        tag = f"{tag}@repeat-{args.repeat}"
     out = layout.eval_dir(tag, args.eval_set)
     if (out / "report.json").exists():
         print(f"skip: {out} has its report", flush=True)
@@ -443,6 +445,9 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--model", required=True, help="sft, round-<n>, or a Hub id / path.")
             p.add_argument("--retry_truncated", type=int, default=0, help="Redraws of an answer cut at max_tokens.")
             p.add_argument("--retry_temperature", type=float, default=0.5)
+            p.add_argument(
+                "--repeat", type=int, default=1, help="Which run of the same eval this is: 2 and up score it again."
+            )
         p.add_argument("--eval_set", required=True, help="An eval set name of run_dir/data/eval.")
         p.add_argument("--limit", type=int)
 

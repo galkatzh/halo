@@ -688,4 +688,8 @@ def test_stage_runner_chain_on_cpu(clip_build: Path, tmp_path: Path):
     assert result.returncode == 0, result.stderr
     run = json.loads((layout.eval_dir("sft", "eval-mini") / "run.json").read_text())
     assert run["system"] == "/ckpt/sft-export"
+    # A repeat scores the same model and set again, beside the first run instead of resuming it.
+    result = _run_stage(run_dir, *evaluate, "--repeat", "2", "--endpoint_args", fake)
+    assert result.returncode == 0 and "skip" not in result.stdout, result.stderr
+    assert (layout.eval_dir("sft@repeat-2", "eval-mini") / "report.json").is_file()
     assert "has not finished" in _run_stage(run_dir, "eval", "--model", "round-1", "--eval_set", "eval-mini").stderr

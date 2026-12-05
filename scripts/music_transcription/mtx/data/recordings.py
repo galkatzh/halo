@@ -1,7 +1,7 @@
 """Whole recordings as the note task reads them: every 5 s window of a performance from its start, with the features
 and target notes a clip of that window would have, so a model transcribes the recording window by window and
-`mtx.evaluate.pieces` stitches and scores it. Takes the performances of a real source's split that no build in
-`--exclude` holds a clip of: recordings no eval has heard.
+`mtx.evaluate.pieces` stitches and scores it. Takes the performances of a real source's split whose recording no
+build in `--exclude` holds a clip of (a render of the same MIDI may have been).
 
     python -m mtx.data.recordings --source maestro --split test --exclude train-v1 dev-v1 train-v1-sample \\
         --out <dir> [--data-root DIR] [--max-pieces N] [--workers N] [--seed 0]
@@ -15,12 +15,14 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from collections.abc import Iterable
 from multiprocessing import get_context
 from pathlib import Path
 
+import pyarrow.parquet as pq
+
 from mtx.data import sources as _sources  # noqa: F401  (registers every source)
 from mtx.data.audio import SAMPLE_RATE, pcm16_to_float
-from mtx.data.build import load_built_windows
 from mtx.data.clips import build_window_pcm, load_real_window
 from mtx.data.effects import sample_chain
 from mtx.data.features import resolve_n_frames
@@ -37,9 +39,22 @@ from mtx.fmt import NOTE_MODEL_VERSION, build_messages, encode_notes, notes_from
 _worker: dict = {}
 
 
-def find_unheard_pieces(source: SourceBase, split: str, excluded: dict[str, list[tuple[float, float]]]) -> list[Piece]:
-    """The pieces of `split` that no excluded build holds a clip of, in id order; raises when the source has none."""
-    pieces = [p for p in source.list_pieces() if p.split == split and p.piece_id not in excluded]
+def load_built_pieces(build_dirs: Iterable[Path], source: str) -> set[str]:
+    """Ids of the pieces of `source` that finished builds hold a clip of; raises for a directory with no clip table."""
+    built = set()
+    for build_dir in build_dirs:
+        parts = sorted(build_dir.glob("*/part-*.parquet"))
+        if not parts:
+            raise FileNotFoundError(f"{build_dir} holds no clip table")
+        for part in parts:
+            table = pq.read_table(part, columns=["source", "piece_id"]).to_pylist()
+            built.update(r["piece_id"] for r in table if r["source"] == source)
+    return built
+
+
+def find_unheard_pieces(source: SourceBase, split: str, built: set[str]) -> list[Piece]:
+    """The pieces of `split` not in `built`, in id order; raises when the source has none."""
+    pieces = [p for p in source.list_pieces() if p.split == split and p.piece_id not in built]
     if not pieces:
         raise ValueError(f"{source.name} has no {split} piece outside the excluded builds; fetch more recordings")
     return sorted(pieces, key=lambda p: p.piece_id)
@@ -117,8 +132,8 @@ def main() -> None:
     source = build_source(args.source, raw_root, {args.split: 1})
     if source.kind != "real":
         parser.error(f"{args.source} renders MIDI; whole recordings come from a real-audio source")
-    excluded = load_built_windows(data_root / "clips" / name for name in args.exclude)
-    pieces = find_unheard_pieces(source, args.split, excluded)[: args.max_pieces]
+    built = load_built_pieces((data_root / "clips" / name for name in args.exclude), args.source)
+    pieces = find_unheard_pieces(source, args.split, built)[: args.max_pieces]
     model_path = raw_root / "basic-pitch" / MODEL_FILE
     workers = min(resolve_workers(args.workers, WORKER_PEAK_GB), len(pieces))
     args.out.mkdir(parents=True, exist_ok=True)
