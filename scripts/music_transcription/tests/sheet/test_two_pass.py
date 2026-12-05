@@ -1,16 +1,21 @@
 """The two-pass sheet task: windows cut from a passage and joined back, the bar grid, and pass 2's prompt and answer."""
 
 from fractions import Fraction
+from typing import get_args
 
 from mtx.fmt import Note, Peak, decode_frames, decode_notes, encode_frames
 from mtx.sheet.passages import PASSAGE_FRAMES, build_bar_grid
 from mtx.sheet.rows import build_engrave_row, build_window_rows
 from mtx.sheet.score import Key, Meter, build_score, place_note
 from mtx.sheet.two_pass import (
+    NOTE_LAYOUTS,
     WINDOW_FRAMES,
+    NoteLayout,
     build_engrave_messages,
     cut_window_notes,
+    describe_notes_input,
     encode_engrave_answer,
+    encode_input_notes,
     encode_pitch_classes,
     split_engrave_answer,
     split_window_frames,
@@ -102,3 +107,22 @@ def test_window_rows_then_engrave_rows_carry_pass_one_answers_through():
     sft_row = build_engrave_row(passage, answers, sft=True)
     assert sft_row["messages"][1]["content"].endswith(passage["score"])
     assert "bar 1 0 12 25 38" in sft_row["messages"][1]["content"]
+
+
+def test_input_notes_read_as_numbers_or_as_names_grouped_by_onset():
+    assert set(NOTE_LAYOUTS) == set(get_args(NoteLayout))
+    notes = [
+        Note(11, 57, 16),
+        Note(11, 45, 52),
+        Note(11, 64, 16),
+        Note(11, 57, 16),
+        Note(30, 61, 40),
+        Note(30, 70, 41),
+    ]
+    assert encode_input_notes(notes, "names") == "11 A2:52 A3:16 E4:16\n30 C#4:40 Bb4:41"
+    assert encode_input_notes(notes, "numbers").splitlines()[0] == "11 45 52"
+    assert encode_input_notes([], "names") == "none"
+    assert describe_notes_input(500).startswith(
+        "The input is the notes a transcription model heard in 20 s of music: one note per line as `onset pitch offset`"
+    )
+    assert "`<pitch name><octave>:<end frame>`" in describe_notes_input(500, "names")

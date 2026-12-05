@@ -4,7 +4,7 @@ needs) for eval. SFT rows can take a sample of note-task SFT rows (`--replay`), 
     python -m mtx.sheet.rows one-call --passages <set>/<split>/passages.jsonl --out FILE [--sft]
     python -m mtx.sheet.rows windows --passages P --out FILE [--answers GENERATIONS]   # pass 1: each 5 s window
     python -m mtx.sheet.rows engrave --passages P --windows GENERATIONS --out FILE [--sft]   # pass 2: the score
-    python -m mtx.sheet.rows chords --passages P --windows GENERATIONS --out FILE [--sft]    # pass 2: the chords
+    python -m mtx.sheet.rows chords --passages P --windows GENERATIONS --out FILE [--sft] [--note_layout names]
 `engrave` and `chords` read pass 1's answers, a note eval's generations over the `windows` rows of the same passages;
 `windows --answers` turns those answers into note-task SFT rows (the model's own answers, to replay).
 """
@@ -15,6 +15,7 @@ import argparse
 import json
 import random
 from pathlib import Path
+from typing import get_args
 
 from mtx.evaluate.generation import load_jsonl
 from mtx.fmt import decode_notes, encode_notes
@@ -24,6 +25,7 @@ from mtx.sheet.score import decode_score
 from mtx.sheet.two_pass import (
     WINDOW_FRAMES,
     WINDOW_ID,
+    NoteLayout,
     build_engrave_messages,
     build_window_messages,
     cut_window_notes,
@@ -95,20 +97,22 @@ def build_engrave_row(passage: dict, window_answers: dict[str, str], *, sft: boo
     }
 
 
-def build_chord_row(passage: dict, window_answers: dict[str, str], *, sft: bool) -> dict:
-    """A chord SFT conversation, or a prompt row (prompt, the notes read, the reference key and chords). The key is
-    the reference score's."""
+def build_chord_row(
+    passage: dict, window_answers: dict[str, str], *, sft: bool, layout: NoteLayout = "numbers"
+) -> dict:
+    """A chord SFT conversation, or a prompt row (prompt, the notes read, the reference key and chords), its notes
+    written in `layout`. The key is the reference score's."""
     notes = resolve_passage_notes(passage["id"], window_answers)
     key = decode_score(passage["score"]).score.key
     if sft:
         answer = encode_chord_answer(key, map(tuple, passage["chords"]))
-        return {"messages": build_chord_messages(notes, passage["n_frames"], answer)}
+        return {"messages": build_chord_messages(notes, passage["n_frames"], answer, layout)}
     return {
         "id": passage["id"],
         "source": passage["source"],
         "kind": passage["kind"],
         "n_frames": passage["n_frames"],
-        "prompt": build_chord_messages(notes, passage["n_frames"]),
+        "prompt": build_chord_messages(notes, passage["n_frames"], layout=layout),
         "input_notes": encode_notes(notes),
         "key": str(key),
         "chords": passage["chords"],
@@ -137,6 +141,8 @@ def main() -> None:
         p.add_argument("--out", type=Path, required=True)
         if name in ("engrave", "chords"):
             p.add_argument("--windows", type=Path, required=True, help="pass 1's generations over the windows rows")
+        if name == "chords":
+            p.add_argument("--note_layout", choices=get_args(NoteLayout), default="numbers", help="how the notes read")
         if name == "windows":
             p.add_argument("--answers", type=Path, help="pass 1's generations: write them as SFT targets")
         else:
@@ -159,7 +165,9 @@ def main() -> None:
         rows = [build_engrave_row(p, answers, sft=args.sft) for p in passages]
     else:
         answers = load_window_answers(args.windows)
-        rows = [build_chord_row(p, answers, sft=args.sft) for p in passages if p.get("chords")]
+        rows = [
+            build_chord_row(p, answers, sft=args.sft, layout=args.note_layout) for p in passages if p.get("chords")
+        ]
     n_task = len(rows)
     if replay:
         rows += sample_replay_rows(replay, args.replay_rows, args.seed)

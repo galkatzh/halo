@@ -194,3 +194,9 @@ def test_chord_rows_and_records(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", [*argv, "--out", str(paths["out"])])
     rows.main()
     assert [json.loads(line)["id"] for line in paths["out"].open()] == [passage["id"]]
+    # With note names the prompt reads the notes by name; the baseline still reads them as numbers.
+    monkeypatch.setattr(sys, "argv", [*argv, "--out", str(paths["out"]), "--note_layout", "names"])
+    rows.main()
+    (named,) = [json.loads(line) for line in paths["out"].open()]
+    assert "\n0 C3:40 E3:40 G3:40\n</notes>" in named["prompt"][0]["content"]
+    assert named["input_notes"] == row["input_notes"]

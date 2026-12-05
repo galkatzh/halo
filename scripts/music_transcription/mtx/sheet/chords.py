@@ -13,13 +13,13 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from mtx.fmt import FPS, Note, encode_notes
+from mtx.fmt import FPS, Note
 from mtx.sheet.metrics import score_key
 from mtx.sheet.passages import PASSAGE_FRAMES
 from mtx.sheet.quantize import estimate_key
 from mtx.sheet.score import Key, spell_pitch
 from mtx.sheet.tempo_map import resolve_time_s
-from mtx.sheet.two_pass import KEY_PREFIX, describe_notes_input
+from mtx.sheet.two_pass import KEY_PREFIX, NoteLayout, describe_notes_input, encode_input_notes
 
 if TYPE_CHECKING:
     from mtx.sheet.compose import HarmonySpan  # the composer pulls in data-building code the eval images lack
@@ -262,22 +262,26 @@ def build_template_chords(
     return key, segments
 
 
-def build_chord_prompt(notes: Iterable[Note], n_frames: int = PASSAGE_FRAMES) -> str:
-    """The user message asking for the key and chords of a passage of `n_frames` frames from its transcribed notes."""
+def build_chord_prompt(notes: Iterable[Note], n_frames: int = PASSAGE_FRAMES, layout: NoteLayout = "numbers") -> str:
+    """The user message asking for the key and chords of a passage of `n_frames` frames from its transcribed notes,
+    written in `layout`."""
     return CHORD_PROMPT_TEMPLATE.format(
-        notes_input=describe_notes_input(n_frames),
+        notes_input=describe_notes_input(n_frames, layout),
         n_frames=n_frames,
         qualities=", ".join(f"`{q}`" for q in QUALITY_INTERVALS),
         no_chord=NO_CHORD,
-        notes=encode_notes(notes),
+        notes=encode_input_notes(notes, layout),
     )
 
 
 def build_chord_messages(
-    notes: Iterable[Note], n_frames: int = PASSAGE_FRAMES, target: str | None = None
+    notes: Iterable[Note],
+    n_frames: int = PASSAGE_FRAMES,
+    target: str | None = None,
+    layout: NoteLayout = "numbers",
 ) -> list[dict[str, str]]:
     """Chat messages for the chords of one passage; with `target`, the assistant turn an SFT row trains on."""
-    messages = [{"role": "user", "content": build_chord_prompt(notes, n_frames)}]
+    messages = [{"role": "user", "content": build_chord_prompt(notes, n_frames, layout)}]
     if target is not None:
         messages.append({"role": "assistant", "content": target})
     return messages

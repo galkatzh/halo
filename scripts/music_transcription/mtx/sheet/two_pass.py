@@ -6,8 +6,10 @@ the key is read from), then the frames of each bar's beats (what bar positions a
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from typing import Literal
 
 from mtx.fmt import (
+    EMPTY_ANSWER,
     FPS,
     NOTE_MODEL_VERSION,
     Note,
@@ -24,8 +26,13 @@ PASSAGE_WINDOWS = PASSAGE_FRAMES // WINDOW_FRAMES
 WINDOW_ID = "{passage}#{k}"  # the id of a passage's window k in pass-1 rows
 PITCH_CLASSES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 CLASSES_PREFIX, BAR_PREFIX, KEY_PREFIX = "classes", "bar", "key"
-# What a second-pass prompt says its input is: the joined window notes of a passage.
-NOTES_INPUT = "The input is the notes a transcription model heard in {seconds:g} s of music: one note per line as `onset pitch offset`, the frame where the note starts, its MIDI pitch, and the frame where it ends, at {fps} frames per second ({frame_ms} ms per frame), frame 0 being the start of the passage. The transcription makes mistakes: notes can be missing or extra and times are approximate. It was made in pieces of {window_frames} frames, so a note held across a multiple of {window_frames} may end there."
+# What a second-pass prompt says its input is: the joined window notes of a passage, laid out as `NOTE_LAYOUTS` says.
+NOTES_INPUT = "The input is the notes a transcription model heard in {seconds:g} s of music: {layout}, at {fps} frames per second ({frame_ms} ms per frame), frame 0 being the start of the passage. The transcription makes mistakes: notes can be missing or extra and times are approximate. It was made in pieces of {window_frames} frames, so a note held across a multiple of {window_frames} may end there."
+NoteLayout = Literal["numbers", "names"]
+NOTE_LAYOUTS: dict[NoteLayout, str] = {
+    "numbers": "one note per line as `onset pitch offset`, the frame where the note starts, its MIDI pitch, and the frame where it ends",
+    "names": "one line per onset, the frame where notes start, then each note starting there as `<pitch name><octave>:<end frame>`, lowest first, C4 being middle C",
+}
 ENGRAVE_PROMPT_TEMPLATE = """Write the sheet music of the passage below.
 
 {notes_input}
@@ -103,9 +110,29 @@ def split_engrave_answer(text: str) -> tuple[str, str]:
     return "", text
 
 
-def describe_notes_input(n_frames: int) -> str:
+def encode_named_notes(notes: Iterable[Note]) -> str:
+    """Notes in the `names` layout: one line per onset frame, then `<pitch name><octave>:<offset>` for each note
+    starting there, lowest first; `none` when there are none."""
+    by_onset: dict[int, list[str]] = {}
+    for n in sorted(set(notes)):
+        by_onset.setdefault(n.onset, []).append(f"{PITCH_CLASSES[n.pitch % 12]}{n.pitch // 12 - 1}:{n.offset}")
+    return "\n".join(f"{t} " + " ".join(names) for t, names in by_onset.items()) or EMPTY_ANSWER
+
+
+def encode_input_notes(notes: Iterable[Note], layout: NoteLayout) -> str:
+    """A second-pass prompt's `<notes>` body in `layout`."""
+    return encode_named_notes(notes) if layout == "names" else encode_notes(notes)
+
+
+def describe_notes_input(n_frames: int, layout: NoteLayout = "numbers") -> str:
     """The paragraph of a second-pass prompt that describes its input notes."""
-    return NOTES_INPUT.format(seconds=n_frames / FPS, fps=FPS, frame_ms=1000 // FPS, window_frames=WINDOW_FRAMES)
+    return NOTES_INPUT.format(
+        seconds=n_frames / FPS,
+        layout=NOTE_LAYOUTS[layout],
+        fps=FPS,
+        frame_ms=1000 // FPS,
+        window_frames=WINDOW_FRAMES,
+    )
 
 
 def resolve_passage_notes(passage_id: str, window_answers: Mapping[str, str]) -> list[Note]:
