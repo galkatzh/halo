@@ -93,6 +93,21 @@ def test_an_eval_clip_in_train_is_refused(tmp_path: Path):
     assert not (tmp_path / "data" / MANIFEST_FILE).exists()
 
 
+def test_an_eval_only_build_converts_into_its_eval_sets_alone(tmp_path: Path):
+    clips, eval_sets = build_fake_clips()
+    held_out = [c for c in clips if c["split"] != "train"]
+    out = tmp_path / "data"
+    manifest = convert_build(write_clip_build(tmp_path / "fresh", held_out, eval_sets), out, KEEP_ALL, eval_only=True)
+    assert [r["id"] for r in load_jsonl(out / EVAL_DIR / "eval-full.jsonl")] == eval_sets["eval-full"]
+    assert manifest["counts"] == {} and not (out / SFT_FILE).exists() and not (out / RL_PROMPTS_FILE).exists()
+    with pytest.raises(ValueError, match="no SFT rows"):
+        convert_build(tmp_path / "fresh", tmp_path / "data2", KEEP_ALL)
+    with pytest.raises(ValueError, match="has train clips"):
+        convert_build(
+            write_clip_build(tmp_path / "full", clips, eval_sets), tmp_path / "data3", KEEP_ALL, eval_only=True
+        )
+
+
 def test_a_missing_eval_clip_is_refused_and_a_stale_manifest_removed(clip_build: Path, tmp_path: Path):
     out = tmp_path / "data"
     convert_build(clip_build, out, KEEP_ALL)
