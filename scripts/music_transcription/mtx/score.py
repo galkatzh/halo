@@ -2,7 +2,7 @@
 
 Note metrics follow mir_eval.transcription (onset within 50 ms, same pitch, offset within max(50 ms, 20% of the
 reference duration), maximum bipartite matching), re-implemented on the standard library so it runs in the Halo
-image; tests/test_fmt_score.py checks it against mir_eval.
+image; scripts/music_transcription/tests/test_fmt_score.py checks it against mir_eval.
 """
 
 from __future__ import annotations

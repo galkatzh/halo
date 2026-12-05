@@ -1,4 +1,4 @@
-# The data side (mtx/data, tests/data, launch/data): python 3.12, e.g.
+# The data side, scripts/music_transcription/mtx/data and scripts/music_transcription/tests/data: python 3.12, e.g.
 #   uv venv --python 3.12 .venv-data && uv pip install --python .venv-data -r requirements-data.txt
 # FluidSynth renders also need the libfluidsynth shared library (Debian/Ubuntu: apt install libfluidsynth3).
 numpy>=2.2,<3

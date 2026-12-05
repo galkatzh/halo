@@ -8,7 +8,7 @@
 # Launch: torchrun --nproc_per_node=8 scripts/training/grpo/offline.py <that copy>
 
 # --- Model ---
-model_name_or_path: path/to/round-policy-checkpoint
+model_name_or_path: checkpoints/music-transcription-lightning-ep8-lora  # round 1's policy, the SFT export
 moe_balancing: none                   # the bias SFT trained routes as it is
 
 # --- Parallelism (EP=8: one dispatch group, DP=8) ---
