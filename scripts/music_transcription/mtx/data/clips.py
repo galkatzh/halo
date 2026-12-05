@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 import pyarrow as pa
@@ -131,6 +132,21 @@ def is_excluded_window(
     return any(start < b and a < end for a, b in excluded.get(piece_id, ()))
 
 
+def load_real_window(audio_path: Path, start_s: float, window_s: float, sr: int) -> tuple[np.ndarray, float]:
+    """A recording's window from `start_s` with up to `PREROLL_S` of the audio before it ahead, and that lead in s."""
+    lead = min(start_s, PREROLL_S)
+    return load_audio_window(audio_path, start_s - lead, window_s + lead, sr), lead
+
+
+def build_window_pcm(
+    audio: np.ndarray, sr: int, chain: list[dict], rooms: RoomBank | None, lead_s: float, window_s: float
+) -> np.ndarray:
+    """A window's 16-bit PCM: `chain` (`sample_chain`'s) run over its audio, lead included, then the lead cut off."""
+    lead_samples = int(round(lead_s * sr))
+    audio = apply_chain(audio, sr, chain, rooms, lead_samples)
+    return quantize_pcm16(audio[lead_samples : lead_samples + int(round(window_s * sr))])
+
+
 def build_clip(ctx: BuildContext, job: ClipJob) -> dict | None:
     """The clip-table row of `job`, or None when the job would repeat an existing clip (a real clip re-used clean) or
     overlap a clip of an excluded build."""
@@ -163,8 +179,7 @@ def build_clip(ctx: BuildContext, job: ClipJob) -> dict | None:
     sr = SAMPLE_RATE
     render: dict = {"seed": seed, "effects_tier": tier}
     if is_real:
-        lead = min(start, PREROLL_S)
-        audio = load_audio_window(piece.audio_path, start - lead, mix.window_s + lead, sr)
+        audio, lead = load_real_window(piece.audio_path, start, mix.window_s, sr)
     else:
         if is_augmented:
             tracks, render["augment"] = augment_tracks(tracks, build_rng(seed, "augment"), smix.augment)
@@ -182,9 +197,7 @@ def build_clip(ctx: BuildContext, job: ClipJob) -> dict | None:
         )
     chain = sample_chain(tier, build_rng(seed, "effects"), ctx.rooms)
     render["effects"] = chain
-    lead_samples = int(round(lead * sr))
-    audio = apply_chain(audio, sr, chain, ctx.rooms, lead_samples)
-    pcm = quantize_pcm16(audio[lead_samples : lead_samples + int(round(mix.window_s * sr))])
+    pcm = build_window_pcm(audio, sr, chain, ctx.rooms, lead, mix.window_s)
     if not pcm.any():
         return None  # a silent render (no sample for its notes) teaches nothing and matches every other silent clip
     n_frames = resolve_n_frames(mix.window_s)
