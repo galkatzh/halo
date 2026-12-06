@@ -1,0 +1,9 @@
+fresh/bgkb__halo-competition-submission-music-transcription@samples8-t0.7/generations.jsonl on hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl (1223 clips, 8 answers each), added to fresh/bgkb__velvet-harbor-6252__round-02/generations.jsonl, kept at 3 votes
+                                        n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:guitarset                       10          0.7493          0.8307          0.7655          0.9225          0.4877          0.7668          1.0000          0.0000          0.0000
+source:maestro                        502          0.6465          0.7931          0.8380          0.7710          0.3113          0.5420          1.0000          0.0000          0.0000
+source:synth-lakh                     479          0.5105          0.5811          0.6579          0.5535          0.2323          0.5770          1.0000          0.0000          0.0000
+source:synth-maestro-midi             232          0.7085          0.8481          0.8845          0.8317          0.4028          0.5953          1.0000          0.0000          0.0000
+kind:real                             512          0.6485          0.7938          0.8366          0.7740          0.3147          0.5464          1.0000          0.0000          0.0000
+kind:synthetic                        711          0.5751          0.6682          0.7319          0.6443          0.2880          0.5830          1.0000          0.0000          0.0000
+overall                              1223          0.6059          0.7208          0.7757          0.6986          0.2992          0.5677          1.0000          0.0000          0.0000

@@ -1,0 +1,9 @@
+round 2 + notes 3 of 8 samples agree on minus round 2, paired over 1223 clips (95% bootstrap interval)
+A = round 2, B = round 2 + notes 3 of 8 samples agree on
+metric                       A             B          diff           low          high      B higher       B lower
+reward                  0.5870        0.6059        0.0189        0.0167        0.0211           827           289
+note_f1                 0.6979        0.7208        0.0229        0.0202        0.0257           825           290
+note_precision          0.7991        0.7757       -0.0234       -0.0263       -0.0205           268           819
+note_recall             0.6458        0.6986        0.0528        0.0495        0.0563           961             0
+note_offset_f1          0.2908        0.2992        0.0084        0.0068        0.0101           575           520
+frame_f1                0.5519        0.5677        0.0158        0.0137        0.0179           770           331

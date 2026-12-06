@@ -191,6 +191,31 @@ def test_eval_cli_serves_a_model_on_replicas_and_scores_greedy_answers(eval_set:
     assert json.loads((out / "report.json").read_text())["report"]["overall"]["reward"] == 1.0
 
 
+@pytest.mark.usefixtures("mtx_pythonpath")
+def test_eval_cli_samples_several_answers_and_vote_keeps_the_notes_they_share(eval_set: Path, tmp_path: Path):
+    out = tmp_path / "sampled"
+    serve = ["--model", "fake-model", "--vllm_command", f"{sys.executable} {FAKE_VLLM}", "--gpus", "0", "--tp", "1"]
+    serve += ["--port_base", "18741", "--startup_timeout", "60", "--eval_set", str(eval_set), "--limit", "4"]
+    assert _run_eval(*serve, "--output_dir", str(out), "--samples", "3").returncode != 0
+    result = _run_eval(*serve, "--output_dir", str(out), "--samples", "3", "--temperature", "0.7")
+    assert result.returncode == 0, result.stderr
+    assert json.loads((out / "run.json").read_text())["samples"] == 3
+
+    def vote(*args: str) -> subprocess.CompletedProcess:
+        command = [sys.executable, "-m", "mtx.evaluate.vote", "--eval_set", str(eval_set)]
+        command += ["--generations", str(out / "generations.jsonl"), *args]
+        return subprocess.run(command, capture_output=True, text=True, check=False, timeout=120)
+
+    # Answer i of the stand-in drops the last i notes of the exact one: one vote keeps every note, three cut two.
+    result = vote("--output_dir", str(tmp_path / "vote-1"), "--min_votes", "1")
+    assert result.returncode == 0, result.stderr
+    assert json.loads((tmp_path / "vote-1" / "report.json").read_text())["report"]["overall"]["reward"] == 1.0
+    result = vote("--output_dir", str(tmp_path / "sweep"), "--sweep")
+    assert result.returncode == 0, result.stderr
+    recall = [b["note_recall"] for b in json.loads((tmp_path / "sweep" / "sweep.json").read_text()).values()]
+    assert recall[0] == 1.0 and recall[0] > recall[2]
+
+
 def test_truncation_retry_redraws_only_a_cut_answer_and_keeps_the_first_that_finishes():
     calls = []
 

@@ -1,0 +1,8 @@
+{
+  "system": "bgkb/halo-competition-submission-music-transcription",
+  "eval_set": "/vol/runs/final-v1/data/eval/fresh.jsonl",
+  "n_clips": 1223,
+  "max_tokens": 2048,
+  "samples": 8,
+  "temperature": 0.7
+}

@@ -1,0 +1,10 @@
+val/bgkb__halo-competition-submission-music-transcription@samples8-t0.7/generations.jsonl on hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/val.jsonl (542 clips, 8 answers each)
+min_votes          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1
+        1          0.5402          0.6400          0.5595          0.7920          0.2667          0.5146
+        2          0.6166          0.7321          0.7554          0.7383          0.3040          0.5829
+        3          0.6151          0.7315          0.8166          0.6938          0.3030          0.5778
+        4          0.6034          0.7179          0.8578          0.6532          0.2985          0.5649
+        5          0.5785          0.6879          0.8860          0.6050          0.2870          0.5419
+        6          0.5400          0.6411          0.9075          0.5453          0.2712          0.5052
+        7          0.4783          0.5678          0.9174          0.4630          0.2396          0.4486
+        8          0.3588          0.4237          0.8988          0.3216          0.1835          0.3395

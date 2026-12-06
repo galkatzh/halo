@@ -1,0 +1,91 @@
+{
+  "clips": 1223,
+  "input": {
+    "reference notes": 72825,
+    "evidence": {
+      "start cue": 54787,
+      "pitch heard, no start cue": 8973,
+      "nothing at that pitch": 9065
+    },
+    "cue starts": {
+      "false": 33536,
+      "real": 52452
+    },
+    "hard notes": {
+      "restruck within 80 ms": 12860,
+      "on a partial of a sounding note": 26749
+    }
+  },
+  "systems": {
+    "round 2": {
+      "notes": 54066,
+      "matched": 42618,
+      "answers of one-frame notes": 18,
+      "note F1 past the edge": 0.7024889318058051,
+      "false notes": {
+        "1 or 2 semitones off": 236,
+        "other": 1322,
+        "restart inside a held note": 2717,
+        "partial of a sounding note": 3232,
+        "echo after a note ended": 1206,
+        "octave below a sounding note": 703,
+        "start 80 to 120 ms off": 1552,
+        "second start of one note": 480
+      },
+      "missed notes": {
+        "start cue": 13832,
+        "pitch heard, no start cue": 7698,
+        "nothing at that pitch": 8677
+      },
+      "cues kept": {
+        "false cue, dropped": 25081,
+        "real cue, kept": 40011,
+        "false cue, kept": 8455,
+        "real cue, dropped": 12441
+      },
+      "notes off any cue": {
+        "false": 2866,
+        "matched": 1639
+      },
+      "hard notes found": {
+        "restruck within 80 ms": 4699,
+        "on a partial of a sounding note": 12684
+      }
+    },
+    "round 2 + votes": {
+      "notes": 60998,
+      "matched": 46603,
+      "answers of one-frame notes": 2,
+      "note F1 past the edge": 0.7262751941593186,
+      "false notes": {
+        "1 or 2 semitones off": 305,
+        "other": 1728,
+        "restart inside a held note": 3261,
+        "partial of a sounding note": 4035,
+        "echo after a note ended": 1481,
+        "octave below a sounding note": 891,
+        "start 80 to 120 ms off": 1422,
+        "second start of one note": 1272
+      },
+      "missed notes": {
+        "pitch heard, no start cue": 7436,
+        "start cue": 10200,
+        "nothing at that pitch": 8586
+      },
+      "cues kept": {
+        "false cue, dropped": 22932,
+        "real cue, kept": 43560,
+        "false cue, kept": 10604,
+        "real cue, dropped": 8892
+      },
+      "notes off any cue": {
+        "false": 3455,
+        "matched": 1972
+      },
+      "hard notes found": {
+        "restruck within 80 ms": 5438,
+        "on a partial of a sounding note": 14123
+      }
+    }
+  }
+}

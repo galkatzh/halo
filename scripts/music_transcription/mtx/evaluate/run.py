@@ -9,7 +9,9 @@ The base model and a trained one run the same command; `--heuristic` scores the 
   PYTHONPATH=scripts/music_transcription:$PYTHONPATH python3 -m mtx.evaluate.run \\
       --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 --gpus all --tp 2 \\
       --eval_set hf://datasets/<org>/<repo>/eval/eval-mini.jsonl --output_dir /tmp/mtx-eval/base
-An output directory holds one run: a rerun with the same settings resumes it, other settings are refused.
+`--samples K --temperature T` draws K answers per clip instead, for `mtx.evaluate.vote` to combine; the report
+then scores the first. An output directory holds one run: a rerun with the same settings resumes it, other settings
+are refused.
 """
 
 from __future__ import annotations
@@ -85,6 +87,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max_tokens", type=int, default=2048, help="Answer budget per clip (default: %(default)s).")
     parser.add_argument("--retry_truncated", type=int, default=0, help="Redraws of an answer cut at --max_tokens.")
     parser.add_argument("--retry_temperature", type=float, default=0.5, help="Temperature of those redraws.")
+    parser.add_argument("--samples", type=int, default=1, help="Answers per clip (default: 1, greedy).")
+    parser.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature of those answers.")
     parser.add_argument(
         "--limit",
         type=int,
@@ -99,7 +103,12 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Heuristic: one note for a run of onset cues in consecutive frames, not one per cue.",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if (args.samples > 1) != (args.temperature > 0):
+        parser.error("--samples above 1 needs a --temperature above 0, and a --temperature needs --samples above 1")
+    if args.samples > 1 and (args.heuristic or args.external or args.retry_truncated):
+        parser.error("--samples samples a served model; --heuristic, --external and --retry_truncated answer once")
+    return args
 
 
 def main() -> None:
@@ -107,13 +116,17 @@ def main() -> None:
     rows = load_jsonl(resolve_eval_set(args.eval_set))
     if args.limit and args.limit < len(rows):
         rows = [rows[i * len(rows) // args.limit] for i in range(args.limit)]
-    params = SamplingParams(n=1, temperature=0.0, top_p=1.0, max_tokens=args.max_tokens, seed=None)
+    params = SamplingParams(
+        n=args.samples, temperature=args.temperature, top_p=1.0, max_tokens=args.max_tokens, seed=None
+    )
     system = args.model or args.base_url or ("heuristic" if args.heuristic else f"external:{args.external}")
     settings = {"system": system, "eval_set": args.eval_set, "n_clips": len(rows), "max_tokens": args.max_tokens}
     if args.heuristic:
         settings |= {"min_level": args.min_level, "drop_overtones": not args.keep_overtones}
         if args.merge_cue_runs:
             settings |= {"merge_cue_runs": True}
+    if args.samples > 1:
+        settings |= {"samples": args.samples, "temperature": args.temperature}
     if args.retry_truncated:
         settings |= {"retry_truncated": args.retry_truncated, "retry_temperature": args.retry_temperature}
     validate_run_settings(args.output_dir, settings)

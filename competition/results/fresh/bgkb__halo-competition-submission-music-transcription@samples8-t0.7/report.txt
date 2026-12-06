@@ -1,0 +1,9 @@
+bgkb/halo-competition-submission-music-transcription on /vol/runs/final-v1/data/eval/fresh.jsonl (1223 clips)
+                                        n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:guitarset                       10          0.6891          0.7978          0.7666          0.8443          0.3663          0.6855          1.0000          0.0000          0.0000
+source:maestro                        502          0.5622          0.6997          0.8156          0.6358          0.2343          0.4788          1.0000          0.0004          0.0000
+source:synth-lakh                     479          0.3978          0.4500          0.6478          0.3727          0.1562          0.4837          1.0000          0.0004          0.0000
+source:synth-maestro-midi             232          0.6466          0.7781          0.8676          0.7286          0.3467          0.5548          1.0000          0.0008          0.0000
+kind:real                             512          0.5647          0.7016          0.8147          0.6399          0.2368          0.4829          1.0000          0.0004          0.0000
+kind:synthetic                        711          0.4790          0.5570          0.7195          0.4888          0.2184          0.5069          1.0000          0.0005          0.0000
+overall                              1223          0.5149          0.6176          0.7593          0.5520          0.2261          0.4969          1.0000          0.0005          0.0000

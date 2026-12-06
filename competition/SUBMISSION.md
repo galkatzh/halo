@@ -53,6 +53,12 @@ interval +0.0318 to +0.0460) and +0.1243 note-with-offset F1, paired over the fr
 clip's first 3 frames left out. `competition/results/fresh/errors` sorts every false and missed note by kind. Every
 run, with its answers and logs, is in `competition/results`.
 
+Sampling helps at a cost. Round 2 also writes 8 answers per clip at temperature 0.7, and every note at least 3 of them
+agree on, where its greedy answer has none, is added to that answer (`mtx.evaluate.vote`). With the threshold chosen
+on the val split, this adds +0.0228 note F1 on the fresh set (95% interval +0.0202 to +0.0257), recall rising by
+0.0528 and precision falling by 0.0235, paired against round 2's first greedy run
+(`competition/results/fresh/greedy-plus-votes-3`). It takes 9 answers per clip instead of 1.
+
 ## How to reproduce
 
 ```bash
@@ -85,7 +91,7 @@ Each answer covers 5 s; whole pieces are stitched window by window, measured on 
 Basic Pitch's output, not the audio, so a note Basic Pitch does not hear stays missed, and frame F1 stays below Basic
 Pitch's own. It finds fewer fast repeated notes than Basic Pitch (4,699 against 5,316 of the 12,860 notes restruck within
 80 ms). It writes pitch, onset and offset only. Real recordings are piano and guitar; other instruments are
-rendered from MIDI, and Lakh renders stay the hardest source. GSM8K with thinking off drops by 0.022; MMLU does not
+rendered from MIDI, and Lakh renders stay the hardest source. The votes cost nine answers per clip. GSM8K with thinking off drops by 0.022; MMLU does not
 move. MAESTRO's license makes the dataset non-commercial. Training was not rerun end to end from the published dataset.
 
 ## Acknowledgment

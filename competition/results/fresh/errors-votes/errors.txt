@@ -1,0 +1,38 @@
+1223 clips, 72825 reference notes
+
+The input
+  reference notes: start cue                           54787
+  reference notes: pitch heard, no start cue            8973
+  reference notes: nothing at that pitch                9065
+  start cues: real                                     52452
+  start cues: false                                    33536
+
+                                                     round 2 round 2 + votes
+notes written                                          54066           60998
+matched                                                42618           46603
+note F1, notes in frames 0 to 2 left out              0.7025          0.7263
+answers of 5+ notes, all one frame                        18               2
+false notes
+  second start of one note                               480            1272
+  start 80 to 120 ms off                                1552            1422
+  restart inside a held note                            2717            3261
+  echo after a note ended                               1206            1481
+  partial of a sounding note                            3232            4035
+  octave below a sounding note                           703             891
+  1 or 2 semitones off                                   236             305
+  other                                                 1322            1728
+missed reference notes, by the input at their onset
+  start cue                                            13832           10200
+  pitch heard, no start cue                             7698            7436
+  nothing at that pitch                                 8677            8586
+start cues
+  real cue, kept                                       40011           43560
+  real cue, dropped                                    12441            8892
+  false cue, kept                                       8455           10604
+  false cue, dropped                                   25081           22932
+notes with no start cue within a frame
+  matched                                               1639            1972
+  false                                                 2866            3455
+hard reference notes found
+  on a partial of a sounding note (of 26749)           12684           14123
+  restruck within 80 ms (of 12860)                      4699            5438

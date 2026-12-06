@@ -251,6 +251,9 @@ def stage_eval(layout: RunLayout, args: argparse.Namespace) -> None:
     retry = getattr(args, "retry_truncated", 0)
     if retry:
         tag = f"{tag}@retry{retry}-t{args.retry_temperature:g}"
+    samples = getattr(args, "samples", 1)
+    if samples > 1:
+        tag = f"{tag}@samples{samples}-t{args.temperature:g}"
     if getattr(args, "repeat", 1) > 1:
         tag = f"{tag}@repeat-{args.repeat}"
     out = layout.eval_dir(tag, args.eval_set)
@@ -272,6 +275,8 @@ def stage_eval(layout: RunLayout, args: argparse.Namespace) -> None:
         command += ["--model", model, "--gpus", args.gpus, "--tp", str(args.tp), *shlex.split(args.endpoint_args)]
     if retry:
         command += ["--retry_truncated", str(retry), "--retry_temperature", str(args.retry_temperature)]
+    if samples > 1:
+        command += ["--samples", str(samples), "--temperature", str(args.temperature)]
     if args.limit:
         command += ["--limit", str(args.limit)]
     run_command(command)
@@ -448,6 +453,8 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument(
                 "--repeat", type=int, default=1, help="Which run of the same eval this is: 2 and up score it again."
             )
+            p.add_argument("--samples", type=int, default=1, help="Answers per clip, for mtx.evaluate.vote.")
+            p.add_argument("--temperature", type=float, default=0.0, help="Sampling temperature of those answers.")
         p.add_argument("--eval_set", required=True, help="An eval set name of run_dir/data/eval.")
         p.add_argument("--limit", type=int)
 

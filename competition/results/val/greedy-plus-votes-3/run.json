@@ -1,0 +1,8 @@
+{
+  "generations": "val/bgkb__halo-competition-submission-music-transcription@samples8-t0.7/generations.jsonl",
+  "eval_set": "hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/val.jsonl",
+  "n_clips": 542,
+  "answers": 8,
+  "min_votes": 3,
+  "greedy": "val/round-02/generations.jsonl"
+}
