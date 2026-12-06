@@ -1,0 +1,6 @@
+{
+  "system": "/outputs/runs/sft-bp-v1/sft/checkpoint-111",
+  "eval_set": "/outputs/runs/sft-bp-v1/data/eval/eval-mini.jsonl",
+  "n_clips": 200,
+  "max_tokens": 2048
+}

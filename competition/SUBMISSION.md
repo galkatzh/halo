@@ -59,6 +59,21 @@ on the val split, this adds +0.0228 note F1 on the fresh set (95% interval +0.02
 0.0528 and precision falling by 0.0235, paired against round 2's first greedy run
 (`competition/results/fresh/greedy-plus-votes-3`). It takes 9 answers per clip instead of 1.
 
+## Why a pitch model reads the audio
+
+Lightning has no audio input and Halo refuses audio rows, so the audio must become text, an image or vectors. As text,
+a spectrogram loses. The same 150-step SFT scores 0.4149 note F1 on spectrogram-peak text and 0.6673 on Basic Pitch's,
+on the same 200 development clips (+0.2524, 95% interval +0.2206 to +0.2833). A tree classifier trained on each text
+scores 0.5796 and 0.7639 on the val split. As an image, it needs Super VL: its measured image fine-tune reserves 184 to
+188 GB per GPU on B300, and Halo's offline GRPO takes text only. As vectors, a ridge from frozen MERT-v1-95M or
+Whisper-small frames to the piano roll scores at best 0.5331 on val. Basic Pitch's notes score 0.6248 there, and the
+same ridge on Basic Pitch's posteriors 0.7307.
+
+Simpler learners read Basic Pitch's output better on note F1, paired over the fresh set. A tree classifier on the same
+prompt text scores 0.7451: +0.0472 over round 2, +0.0243 over round 2 with votes. A ridge on Basic Pitch's full
+posteriors scores 0.7148: +0.0169 over round 2, -0.0060 against it with votes. Transkun 2.0.1, a piano transcriber,
+scores 0.7799 (+0.0820, +0.0591), and 0.9437 on the MAESTRO recordings. Code: `scripts/music_transcription/baselines`.
+
 ## How to reproduce
 
 ```bash
@@ -78,6 +93,7 @@ python -m launch.hf_jobs --bucket <namespace>/<bucket> --run_name <run> --max_ho
 
 - [nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16), the base model, OpenMDW 1.1
 - [Basic Pitch](https://github.com/spotify/basic-pitch) 0.4.0, Apache-2.0: its note model makes the prompts' features, and its notes are the comparison system
+- Comparisons only: Transkun 2.0.1 (MIT), [MERT-v1-95M](https://huggingface.co/m-a-p/MERT-v1-95M) (CC BY-NC 4.0), [Whisper-small](https://huggingface.co/openai/whisper-small) (Apache-2.0), scikit-learn 1.9.1 (BSD-3), and the frozen-encoder ridge map of a [public thread](https://x.com/latakian_/status/2127635696760271007), tested as a bound
 - Data: [MAESTRO v3.0.0](https://magenta.tensorflow.org/datasets/maestro), CC BY-NC-SA 4.0; [GuitarSet](https://guitarset.weebly.com/), CC BY 4.0; [BabySlakh](https://zenodo.org/records/4603870), the first 20 tracks of [Slakh2100](https://zenodo.org/records/4599666), with the splits of [slakh-utils](https://github.com/ethman/slakh-utils), CC BY 4.0; [Lakh MIDI](https://colinraffel.com/projects/lmd/), CC BY 4.0
 - SoundFonts GeneralUser GS 2.0, MuseScore General, FluidR3 GM and Salamander Grand Piano; the Aachen Impulse Response database 1.4 and pyroomacoustics
 - FluidSynth, pyfluidsynth, pedalboard, pretty_midi, mido, librosa, soxr, music21, onnxruntime, soundfile, pyarrow, mir_eval, vLLM 0.32.0
@@ -89,7 +105,7 @@ Licenses and versions are in `builds_on` of `submission.yaml`.
 
 Each answer covers 5 s; whole pieces are stitched window by window, measured on piano recordings only. The model reads
 Basic Pitch's output, not the audio, so a note Basic Pitch does not hear stays missed, and frame F1 stays below Basic
-Pitch's own. It finds fewer fast repeated notes than Basic Pitch (4,699 against 5,316 of the 12,860 notes restruck within
+Pitch's own. A tree classifier and a ridge read that output better on note F1, and Transkun does much better on piano. It finds fewer fast repeated notes than Basic Pitch (4,699 against 5,316 of the 12,860 notes restruck within
 80 ms). It writes pitch, onset and offset only. Real recordings are piano and guitar; other instruments are
 rendered from MIDI, and Lakh renders stay the hardest source. The votes cost nine answers per clip. GSM8K with thinking off drops by 0.022; MMLU does not
 move. MAESTRO's license makes the dataset non-commercial. Training was not rerun end to end from the published dataset.

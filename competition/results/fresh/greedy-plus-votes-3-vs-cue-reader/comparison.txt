@@ -1,0 +1,9 @@
+round 2 + votes minus cue reader, paired over 1223 clips (95% bootstrap interval)
+A = cue reader, B = round 2 + votes
+metric                       A             B          diff           low          high      B higher       B lower
+reward                  0.5398        0.6059        0.0661        0.0605        0.0714           903           320
+note_f1                 0.6589        0.7208        0.0619        0.0559        0.0678           873           345
+note_precision          0.6036        0.7757        0.1722        0.1654        0.1789          1149            70
+note_recall             0.7622        0.6986       -0.0636       -0.0689       -0.0585           199           852
+note_offset_f1          0.1664        0.2992        0.1328        0.1211        0.1444           855           355
+frame_f1                0.5558        0.5677        0.0118        0.0047        0.0188           700           523
