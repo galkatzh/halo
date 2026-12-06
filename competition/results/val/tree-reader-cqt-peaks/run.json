@@ -1,0 +1,13 @@
+{
+  "system": "tree-reader",
+  "build": "train-v1",
+  "features_version": "cqtpk-v2",
+  "n_train": 10000,
+  "seed": 0,
+  "threshold": 0.25,
+  "start_iterations": 600,
+  "duration_iterations": 400,
+  "scikit_learn": "1.9.1",
+  "eval_set": "train-v1/val",
+  "n_clips": 542
+}

@@ -18,7 +18,7 @@ from pathlib import Path
 
 from mtx import fmt
 from mtx.evaluate.generation import Completions, load_jsonl, score_completions
-from mtx.evaluate.report import build_report, format_report
+from mtx.evaluate.report import build_report, format_report, format_sweep
 from mtx.evaluate.run import GENERATIONS_FILE, REPORT_JSON, REPORT_TABLE, resolve_eval_set, validate_run_settings
 
 # Two answers' notes are one note when their onsets lie this many frames apart or fewer: the scorer's 50 ms onset
@@ -124,11 +124,9 @@ def main() -> None:
         }
         args.output_dir.mkdir(parents=True, exist_ok=True)
         (args.output_dir / SWEEP_JSON).write_text(json.dumps(sweep, indent=2) + "\n")
-        metrics = ("reward", "note_f1", "note_precision", "note_recall", "note_offset_f1", "frame_f1")
-        lines = [title, f"{'min_votes':>9}  " + "  ".join(f"{m:>14}" for m in metrics)]
-        lines += [f"{m:>9}  " + "  ".join(f"{b[c]:>14.4f}" for c in metrics) for m, b in sweep.items()]
-        (args.output_dir / SWEEP_TABLE).write_text("\n".join(lines) + "\n")
-        print("\n".join(lines))
+        table = format_sweep(sweep, title, "min_votes")
+        (args.output_dir / SWEEP_TABLE).write_text(table + "\n")
+        print(table)
         return
     if not 1 <= args.min_votes <= k:
         raise ValueError(f"--min_votes {args.min_votes} is outside 1..{k}, the answers each clip holds")

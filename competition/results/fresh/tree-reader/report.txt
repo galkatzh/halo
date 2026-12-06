@@ -1,0 +1,9 @@
+tree reader on hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl (1223 clips), threshold 0.35
+                                        n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:guitarset                       10          0.6849          0.7959          0.7598          0.8551          0.3605          0.6763          1.0000          0.0000          0.0000
+source:maestro                        502          0.6834          0.8211          0.8683          0.7919          0.3615          0.5922          1.0000          0.0000          0.0000
+source:synth-lakh                     479          0.5262          0.6045          0.7127          0.5567          0.2609          0.5564          1.0000          0.0000          0.0000
+source:synth-maestro-midi             232          0.7459          0.8690          0.9055          0.8499          0.4673          0.6550          1.0000          0.0000          0.0000
+kind:real                             512          0.6834          0.8206          0.8662          0.7931          0.3615          0.5938          1.0000          0.0000          0.0000
+kind:synthetic                        711          0.5979          0.6908          0.7756          0.6524          0.3282          0.5886          1.0000          0.0000          0.0000
+overall                              1223          0.6337          0.7451          0.8135          0.7113          0.3422          0.5908          1.0000          0.0000          0.0000

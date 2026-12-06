@@ -1,0 +1,9 @@
+tree reader on train-v1-bpnote/val (542 clips), threshold 0.35
+                                        n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:guitarset                       42          0.6968          0.8162          0.8037          0.8427          0.3406          0.6950          1.0000          0.0000          0.0000
+source:maestro                        200          0.6538          0.7984          0.8659          0.7572          0.3121          0.5618          1.0000          0.0000          0.0000
+source:synth-lakh                     150          0.5473          0.6283          0.6936          0.6076          0.2830          0.5686          1.0000          0.0000          0.0000
+source:synth-maestro-midi             150          0.7202          0.8389          0.8813          0.8195          0.4374          0.6467          1.0000          0.0000          0.0000
+kind:real                             242          0.6613          0.8015          0.8551          0.7721          0.3171          0.5850          1.0000          0.0000          0.0000
+kind:synthetic                        300          0.6337          0.7336          0.7875          0.7135          0.3602          0.6077          1.0000          0.0000          0.0000
+overall                               542          0.6460          0.7639          0.8177          0.7397          0.3410          0.5975          1.0000          0.0000          0.0000

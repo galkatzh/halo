@@ -1,0 +1,9 @@
+tree reader minus round 2 + notes 3 of 8 samples agree on, paired over 1223 clips (95% bootstrap interval)
+A = round 2 + notes 3 of 8 samples agree on, B = tree reader
+metric                       A             B          diff           low          high      B higher       B lower
+reward                  0.6059        0.6337        0.0278        0.0236        0.0320           822           401
+note_f1                 0.7208        0.7451        0.0243        0.0202        0.0284           761           426
+note_precision          0.7757        0.8135        0.0378        0.0323        0.0435           775           396
+note_recall             0.6986        0.7113        0.0127        0.0078        0.0175           610           415
+note_offset_f1          0.2992        0.3422        0.0430        0.0332        0.0526           751           449
+frame_f1                0.5677        0.5908        0.0231        0.0168        0.0292           765           458

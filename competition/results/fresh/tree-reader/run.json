@@ -1,0 +1,13 @@
+{
+  "system": "tree-reader",
+  "build": "train-v1-bpnote",
+  "features_version": "bpnote-v1",
+  "n_train": 10000,
+  "seed": 0,
+  "threshold": 0.35,
+  "start_iterations": 600,
+  "duration_iterations": 400,
+  "scikit_learn": "1.9.1",
+  "eval_set": "hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl",
+  "n_clips": 1223
+}

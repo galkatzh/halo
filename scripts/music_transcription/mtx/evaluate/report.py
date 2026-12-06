@@ -7,7 +7,7 @@ several completions is read at its first.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 # Per-clip scores averaged over a bucket, in table order.
 MEAN_METRICS = (
@@ -61,4 +61,13 @@ def format_report(report: dict, title: str, metrics: Sequence[str] = MEAN_METRIC
     for name, bucket in rows:
         cells = [f"{bucket['n']:>14d}"] + [f"{bucket[c]:>14.4f}" for c in columns[1:]]
         lines.append(f"{name:<{width}}  " + "  ".join(cells))
+    return "\n".join(lines)
+
+
+def format_sweep(sweep: Mapping[object, dict], title: str, setting: str) -> str:
+    """A fixed-width table of overall buckets, one line per value of `setting`, `parse_ok` left out."""
+    metrics = [m for m in MEAN_METRICS if m != "parse_ok"]
+    lines = [title, f"{setting}  " + "  ".join(f"{m:>14}" for m in metrics)]
+    for value, bucket in sweep.items():
+        lines.append(f"{value!s:>{len(setting)}}  " + "  ".join(f"{bucket[m]:>14.4f}" for m in metrics))
     return "\n".join(lines)
