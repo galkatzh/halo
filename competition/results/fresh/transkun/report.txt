@@ -1,0 +1,9 @@
+external:competition/results/fresh/transkun/notes.jsonl on hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl (1223 clips)
+                                        n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:guitarset                       10          0.6597          0.7681          0.8957          0.7317          0.3695          0.6245          1.0000          0.0000          0.0000
+source:maestro                        502          0.8807          0.9437          0.9343          0.9580          0.7673          0.8049          1.0000          0.0000          0.0000
+source:synth-lakh                     479          0.4658          0.5593          0.7561          0.4759          0.2660          0.3854          1.0000          0.0000          0.0000
+source:synth-maestro-midi             232          0.8209          0.8814          0.9201          0.8774          0.7433          0.7170          1.0000          0.0000          0.0000
+kind:real                             512          0.8764          0.9403          0.9335          0.9536          0.7595          0.8014          1.0000          0.0000          0.0000
+kind:synthetic                        711          0.5817          0.6644          0.8096          0.6069          0.4218          0.4936          1.0000          0.0000          0.0000
+overall                              1223          0.7051          0.7799          0.8615          0.7520          0.5632          0.6224          1.0000          0.0000          0.0000

@@ -1,0 +1,19 @@
+eval-mini: 200 clips, 9090 reference notes in every build
+                                                         cqt-peaks       basic-pitch
+features version                                          cqtpk-v2         bpnote-v1
+prompt tokens, median                                       3316.5            2474.0
+prompt tokens, mean                                         3063.0            2422.9
+prompt tokens, max                                            3850              3799
+reference notes, by the text at their pitch within a frame of their onset
+  start cue                                                   4739              7219
+  pitch heard, no start cue                                   2861              1004
+  nothing at that pitch                                       1490               867
+  share visible                                             0.8361            0.9046
+  share with a start mark                                   0.5213            0.7942
+  share visible, mean over clips                            0.8672            0.9345
+  share with a start mark, mean over clips                  0.5929            0.8510
+visible / with a start mark, per source, over all notes
+  guitarset (71 clips, 1909 notes)                   0.936 / 0.686     0.967 / 0.899
+  maestro (72 clips, 3672 notes)                     0.825 / 0.461     0.913 / 0.809
+  synth-lakh (28 clips, 1962 notes)                  0.735 / 0.381     0.815 / 0.599
+  synth-maestro-midi (29 clips, 1547 notes)          0.866 / 0.639     0.921 / 0.875

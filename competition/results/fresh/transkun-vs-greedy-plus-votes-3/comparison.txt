@@ -1,0 +1,9 @@
+transkun minus greedy-plus-votes-3, paired over 1223 clips (95% bootstrap interval)
+A = greedy-plus-votes-3, B = transkun
+metric                       A             B          diff           low          high      B higher       B lower
+reward                  0.6059        0.7051        0.0992        0.0886        0.1097           886           337
+note_f1                 0.7208        0.7799        0.0591        0.0498        0.0684           864           348
+note_precision          0.7757        0.8615        0.0858        0.0767        0.0949           936           267
+note_recall             0.6986        0.7520        0.0535        0.0415        0.0652           749           386
+note_offset_f1          0.2992        0.5632        0.2640        0.2463        0.2816           957           258
+frame_f1                0.5677        0.6224        0.0548        0.0388        0.0702           745           478

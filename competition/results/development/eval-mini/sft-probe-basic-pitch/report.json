@@ -1,0 +1,96 @@
+{
+  "system": "/outputs/runs/probe-bp-v1/sft/checkpoint-150",
+  "eval_set": "/outputs/runs/probe-bp-v1/data/eval/eval-mini.jsonl",
+  "n_clips": 200,
+  "max_tokens": 2048,
+  "report": {
+    "overall": {
+      "n": 200,
+      "reward": 0.5593229099386988,
+      "note_f1": 0.6672903613150545,
+      "note_precision": 0.6448621139593662,
+      "note_recall": 0.7463464619660206,
+      "note_offset_f1": 0.27348561538960114,
+      "frame_f1": 0.523795197860116,
+      "parse_ok": 1.0,
+      "bad_line_rate": 0.02557220606873928,
+      "truncated": 0.065
+    },
+    "by_kind": {
+      "real": {
+        "n": 143,
+        "reward": 0.5793811415423558,
+        "note_f1": 0.6930051983630533,
+        "note_precision": 0.6585081017563714,
+        "note_recall": 0.7811163048040446,
+        "note_offset_f1": 0.2841159887653952,
+        "frame_f1": 0.5356968633165569,
+        "parse_ok": 1.0,
+        "bad_line_rate": 0.037275064267352186,
+        "truncated": 0.06293706293706294
+      },
+      "synthetic": {
+        "n": 57,
+        "reward": 0.509001381529524,
+        "note_f1": 0.6027776999490225,
+        "note_precision": 0.6106274428195109,
+        "note_recall": 0.6591168562495745,
+        "note_offset_f1": 0.24681643306085455,
+        "frame_f1": 0.49393663364483464,
+        "parse_ok": 1.0,
+        "bad_line_rate": 0.004943357363542739,
+        "truncated": 0.07017543859649122
+      }
+    },
+    "by_source": {
+      "guitarset": {
+        "n": 71,
+        "reward": 0.6687228813742296,
+        "note_f1": 0.7967514681235172,
+        "note_precision": 0.7429776901145482,
+        "note_recall": 0.8969764661823251,
+        "note_offset_f1": 0.32732697393414034,
+        "frame_f1": 0.6260330285664562,
+        "parse_ok": 1.0,
+        "bad_line_rate": 0.0,
+        "truncated": 0.0
+      },
+      "maestro": {
+        "n": 72,
+        "reward": 0.491280259208147,
+        "note_f1": 0.5906998490159291,
+        "note_precision": 0.5752117021253915,
+        "note_recall": 0.6668653123337959,
+        "note_offset_f1": 0.24150515616843815,
+        "frame_f1": 0.44661536702846166,
+        "parse_ok": 1.0,
+        "bad_line_rate": 0.05338018741633199,
+        "truncated": 0.125
+      },
+      "synth-lakh": {
+        "n": 28,
+        "reward": 0.41105564593486227,
+        "note_f1": 0.4577239778911835,
+        "note_precision": 0.46070493686678976,
+        "note_recall": 0.5376131835854349,
+        "note_offset_f1": 0.16316321289340108,
+        "frame_f1": 0.5248368107296598,
+        "parse_ok": 1.0,
+        "bad_line_rate": 0.0065812261863526155,
+        "truncated": 0.10714285714285714
+      },
+      "synth-maestro-midi": {
+        "n": 29,
+        "reward": 0.603569677965749,
+        "note_f1": 0.7428295695221084,
+        "note_precision": 0.7553802071876554,
+        "note_recall": 0.7764307470977093,
+        "note_offset_f1": 0.32758505942943034,
+        "frame_f1": 0.464101979907762,
+        "parse_ok": 1.0,
+        "bad_line_rate": 0.002540650406504065,
+        "truncated": 0.034482758620689655
+      }
+    }
+  }
+}

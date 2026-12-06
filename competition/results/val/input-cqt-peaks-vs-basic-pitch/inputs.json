@@ -1,0 +1,179 @@
+{
+  "eval_set": "val",
+  "builds": {
+    "cqt-peaks": "train-v1",
+    "basic-pitch": "train-v1-bpnote"
+  },
+  "inputs": {
+    "cqt-peaks": {
+      "features_version": "cqtpk-v2",
+      "overall": {
+        "clips": 542,
+        "prompt_tokens_median": 3594.5,
+        "prompt_tokens_mean": 3306.3745387453873,
+        "prompt_tokens_max": 4095,
+        "reference_notes": 28810,
+        "evidence": {
+          "start cue": 14498,
+          "pitch heard, no start cue": 8587,
+          "nothing at that pitch": 5725
+        },
+        "visible": 0.8012842762929538,
+        "start_marked": 0.5032280458174245,
+        "visible_clip_mean": 0.8322329083946485,
+        "start_marked_clip_mean": 0.5529090001381861
+      },
+      "by_source": {
+        "guitarset": {
+          "clips": 42,
+          "prompt_tokens_median": 2277.5,
+          "prompt_tokens_mean": 2342.0714285714284,
+          "prompt_tokens_max": 3648,
+          "reference_notes": 1112,
+          "evidence": {
+            "start cue": 803,
+            "pitch heard, no start cue": 181,
+            "nothing at that pitch": 128
+          },
+          "visible": 0.8848920863309353,
+          "start_marked": 0.7221223021582733,
+          "visible_clip_mean": 0.8909158666648442,
+          "start_marked_clip_mean": 0.7534079145696524
+        },
+        "maestro": {
+          "clips": 200,
+          "prompt_tokens_median": 3627.0,
+          "prompt_tokens_mean": 3441.59,
+          "prompt_tokens_max": 3800,
+          "reference_notes": 10936,
+          "evidence": {
+            "start cue": 5225,
+            "pitch heard, no start cue": 3437,
+            "nothing at that pitch": 2274
+          },
+          "visible": 0.7920629114850036,
+          "start_marked": 0.4777798098024872,
+          "visible_clip_mean": 0.8207162108977836,
+          "start_marked_clip_mean": 0.5125250968168938
+        },
+        "synth-lakh": {
+          "clips": 150,
+          "prompt_tokens_median": 3798.0,
+          "prompt_tokens_mean": 3712.4866666666667,
+          "prompt_tokens_max": 4095,
+          "reference_notes": 9544,
+          "evidence": {
+            "start cue": 3804,
+            "pitch heard, no start cue": 3389,
+            "nothing at that pitch": 2351
+          },
+          "visible": 0.7536672254819782,
+          "start_marked": 0.3985750209555742,
+          "visible_clip_mean": 0.773309625716418,
+          "start_marked_clip_mean": 0.4248522765686513
+        },
+        "synth-maestro-midi": {
+          "clips": 150,
+          "prompt_tokens_median": 3191.5,
+          "prompt_tokens_mean": 2989.98,
+          "prompt_tokens_max": 3914,
+          "reference_notes": 7218,
+          "evidence": {
+            "start cue": 4666,
+            "pitch heard, no start cue": 1580,
+            "nothing at that pitch": 972
+          },
+          "visible": 0.8653366583541147,
+          "start_marked": 0.6464394569132724,
+          "visible_clip_mean": 0.8900805594197104,
+          "start_marked_clip_mean": 0.6786712320953002
+        }
+      }
+    },
+    "basic-pitch": {
+      "features_version": "bpnote-v1",
+      "overall": {
+        "clips": 542,
+        "prompt_tokens_median": 2744.5,
+        "prompt_tokens_mean": 2668.219557195572,
+        "prompt_tokens_max": 3838,
+        "reference_notes": 28810,
+        "evidence": {
+          "start cue": 21664,
+          "pitch heard, no start cue": 3159,
+          "nothing at that pitch": 3987
+        },
+        "visible": 0.8616105518917043,
+        "start_marked": 0.7519611246095106,
+        "visible_clip_mean": 0.8966797388972589,
+        "start_marked_clip_mean": 0.8064328078555479
+      },
+      "by_source": {
+        "guitarset": {
+          "clips": 42,
+          "prompt_tokens_median": 1626.5,
+          "prompt_tokens_mean": 1711.5,
+          "prompt_tokens_max": 2923,
+          "reference_notes": 1112,
+          "evidence": {
+            "start cue": 947,
+            "pitch heard, no start cue": 90,
+            "nothing at that pitch": 75
+          },
+          "visible": 0.9325539568345323,
+          "start_marked": 0.8516187050359713,
+          "visible_clip_mean": 0.9501492895670639,
+          "start_marked_clip_mean": 0.8901528383880307
+        },
+        "maestro": {
+          "clips": 200,
+          "prompt_tokens_median": 2887.0,
+          "prompt_tokens_mean": 2868.325,
+          "prompt_tokens_max": 3658,
+          "reference_notes": 10936,
+          "evidence": {
+            "start cue": 8468,
+            "pitch heard, no start cue": 1086,
+            "nothing at that pitch": 1382
+          },
+          "visible": 0.8736283833211412,
+          "start_marked": 0.7743233357717629,
+          "visible_clip_mean": 0.9072659625004184,
+          "start_marked_clip_mean": 0.825209105950756
+        },
+        "synth-lakh": {
+          "clips": 150,
+          "prompt_tokens_median": 3070.0,
+          "prompt_tokens_mean": 3023.32,
+          "prompt_tokens_max": 3838,
+          "reference_notes": 9544,
+          "evidence": {
+            "start cue": 6202,
+            "pitch heard, no start cue": 1620,
+            "nothing at that pitch": 1722
+          },
+          "visible": 0.8195725062866722,
+          "start_marked": 0.6498323554065382,
+          "visible_clip_mean": 0.8466460146424547,
+          "start_marked_clip_mean": 0.6939077426943434
+        },
+        "synth-maestro-midi": {
+          "clips": 150,
+          "prompt_tokens_median": 2255.5,
+          "prompt_tokens_mean": 2314.193333333333,
+          "prompt_tokens_max": 3739,
+          "reference_notes": 7218,
+          "evidence": {
+            "start cue": 6047,
+            "pitch heard, no start cue": 363,
+            "nothing at that pitch": 808
+          },
+          "visible": 0.888057633693544,
+          "start_marked": 0.8377666943751731,
+          "visible_clip_mean": 0.9176270241603052,
+          "start_marked_clip_mean": 0.8704812003407132
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+transkun minus round-02, paired over 1223 clips (95% bootstrap interval)
+A = round-02, B = transkun
+metric                       A             B          diff           low          high      B higher       B lower
+reward                  0.5870        0.7051        0.1181        0.1071        0.1290           909           314
+note_f1                 0.6979        0.7799        0.0820        0.0721        0.0920           889           328
+note_precision          0.7991        0.8615        0.0624        0.0528        0.0719           833           369
+note_recall             0.6458        0.7520        0.1063        0.0937        0.1187           848           318
+note_offset_f1          0.2908        0.5632        0.2724        0.2544        0.2903           964           245
+frame_f1                0.5519        0.6224        0.0706        0.0546        0.0859           771           452

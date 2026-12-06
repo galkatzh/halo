@@ -1,0 +1,9 @@
+sft-probe-basic-pitch minus sft-probe-cqt-peaks, paired over 200 clips (95% bootstrap interval)
+A = sft-probe-cqt-peaks, B = sft-probe-basic-pitch
+metric                       A             B          diff           low          high      B higher       B lower
+reward                  0.3642        0.5593        0.1951        0.1666        0.2227           169            31
+note_f1                 0.4149        0.6673        0.2524        0.2206        0.2833           178            19
+note_precision          0.4006        0.6449        0.2443        0.2051        0.2827           163            32
+note_recall             0.5059        0.7463        0.2405        0.2066        0.2722           174            16
+note_offset_f1          0.1987        0.2735        0.0748        0.0434        0.1046           131            65
+frame_f1                0.3883        0.5238        0.1355        0.1031        0.1667           149            51

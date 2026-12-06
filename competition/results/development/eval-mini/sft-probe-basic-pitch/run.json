@@ -1,0 +1,6 @@
+{
+  "system": "/outputs/runs/probe-bp-v1/sft/checkpoint-150",
+  "eval_set": "/outputs/runs/probe-bp-v1/data/eval/eval-mini.jsonl",
+  "n_clips": 200,
+  "max_tokens": 2048
+}
