@@ -1,0 +1,9 @@
+ridge-whisper-l12 minus basic-pitch, paired over 542 clips (95% bootstrap interval)
+A = basic-pitch, B = ridge-whisper-l12
+metric                       A             B          diff           low          high      B higher       B lower
+reward                  0.5339        0.1331       -0.4007       -0.4133       -0.3883             2           540
+note_f1                 0.6248        0.1760       -0.4488       -0.4629       -0.4346             6           536
+note_precision          0.6670        0.1212       -0.5458       -0.5613       -0.5305             1           541
+note_recall             0.6365        0.4118       -0.2247       -0.2425       -0.2068            75           456
+note_offset_f1          0.2157        0.0487       -0.1670       -0.1854       -0.1487           117           412
+frame_f1                0.5794        0.0892       -0.4902       -0.5057       -0.4750             0           542

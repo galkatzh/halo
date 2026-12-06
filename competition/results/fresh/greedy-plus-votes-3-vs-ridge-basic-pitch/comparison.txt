@@ -1,0 +1,9 @@
+greedy-plus-votes-3 minus ridge-basic-pitch, paired over 1223 clips (95% bootstrap interval)
+A = ridge-basic-pitch, B = greedy-plus-votes-3
+metric                       A             B          diff           low          high      B higher       B lower
+reward                  0.5507        0.6059        0.0551        0.0489        0.0613           862           361
+note_f1                 0.7148        0.7208        0.0060        0.0013        0.0106           637           571
+note_precision          0.7623        0.7757        0.0134        0.0067        0.0202           691           511
+note_recall             0.7110        0.6986       -0.0124       -0.0178       -0.0070           404           626
+note_offset_f1          0.2851        0.2992        0.0140       -0.0010        0.0286           696           510
+frame_f1                0.3241        0.5677        0.2435        0.2321        0.2552          1078           145

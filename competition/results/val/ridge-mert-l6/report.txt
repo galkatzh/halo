@@ -1,0 +1,9 @@
+external:competition/results/val/ridge-mert-l6/notes.jsonl on hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/val.jsonl (542 clips)
+                                        n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:guitarset                       42          0.3669          0.5570          0.4472          0.7639          0.0188          0.1446          1.0000          0.0000          0.0000
+source:maestro                        200          0.3711          0.4881          0.5301          0.5142          0.2017          0.1894          1.0000          0.0000          0.0000
+source:synth-lakh                     150          0.2698          0.3923          0.3748          0.4745          0.0527          0.1192          1.0000          0.0000          0.0000
+source:synth-maestro-midi             150          0.3993          0.5288          0.5073          0.6185          0.2042          0.2059          1.0000          0.0000          0.0000
+kind:real                             242          0.3704          0.5001          0.5157          0.5576          0.1700          0.1816          1.0000          0.0000          0.0000
+kind:synthetic                        300          0.3345          0.4606          0.4410          0.5465          0.1284          0.1626          1.0000          0.0000          0.0000
+overall                               542          0.3505          0.4782          0.4744          0.5514          0.1470          0.1711          1.0000          0.0000          0.0000

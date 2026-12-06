@@ -1,0 +1,9 @@
+external:competition/results/val/ridge-whisper-l6/notes.jsonl on hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/val.jsonl (542 clips)
+                                        n          reward         note_f1  note_precision     note_recall  note_offset_f1        frame_f1        parse_ok   bad_line_rate       truncated
+source:guitarset                       42          0.3040          0.4589          0.3947          0.5801          0.0157          0.1275          1.0000          0.0000          0.0000
+source:maestro                        200          0.2328          0.3155          0.4611          0.2781          0.1092          0.1083          1.0000          0.0000          0.0000
+source:synth-lakh                     150          0.1552          0.2306          0.2632          0.2514          0.0271          0.0572          1.0000          0.0000          0.0000
+source:synth-maestro-midi             150          0.2770          0.3747          0.4441          0.3939          0.1316          0.1291          1.0000          0.0000          0.0000
+kind:real                             242          0.2452          0.3404          0.4496          0.3305          0.0930          0.1116          1.0000          0.0000          0.0000
+kind:synthetic                        300          0.2161          0.3026          0.3536          0.3227          0.0793          0.0931          1.0000          0.0000          0.0000
+overall                               542          0.2291          0.3195          0.3965          0.3262          0.0854          0.1014          1.0000          0.0000          0.0000

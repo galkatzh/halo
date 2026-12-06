@@ -1,0 +1,9 @@
+round-02 minus ridge-basic-pitch, paired over 542 clips (95% bootstrap interval)
+A = ridge-basic-pitch, B = round-02
+metric                       A             B          diff           low          high      B higher       B lower
+reward                  0.5641        0.6081        0.0440        0.0338        0.0541           353           189
+note_f1                 0.7307        0.7232       -0.0074       -0.0162        0.0012           240           297
+note_precision          0.7614        0.8043        0.0429        0.0315        0.0545           364           169
+note_recall             0.7447        0.6859       -0.0588       -0.0678       -0.0502            88           381
+note_offset_f1          0.2795        0.3132        0.0337        0.0109        0.0562           304           232
+frame_f1                0.3490        0.5578        0.2088        0.1920        0.2252           462            80

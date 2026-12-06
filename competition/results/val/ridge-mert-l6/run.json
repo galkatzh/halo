@@ -1,0 +1,6 @@
+{
+  "system": "external:competition/results/val/ridge-mert-l6/notes.jsonl",
+  "eval_set": "hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/val.jsonl",
+  "n_clips": 542,
+  "max_tokens": 2048
+}
