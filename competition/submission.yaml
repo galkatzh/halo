@@ -149,7 +149,7 @@ finetune:
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
   used: "Modal: H200 containers of Halo's vLLM and training images with one Volume, through scripts/music_transcription/launch/modal_app.py. Every eval after training ran there: the round pick on val, the fresh test set (base model and round 2, three runs each), the 40 whole recordings and the GSM8K and MMLU check. So did training and evaluating a Dr. GRPO third round that was dropped, early probes, and an extension to lead sheets and chords that is not part of this submission. Modal billed $106.25 in all, from December 2 to 6, 2026, the timed reproduction runs of run.command included; nothing ran there after that. SFT and GRPO rounds 1 and 2 trained on Hugging Face Jobs."          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  url: "https://huggingface.co/spaces/bgkb/halo-competition-submission-music-transcription"           # where to look at what you built, for example a demo
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
@@ -176,7 +176,7 @@ final_review: false
 #   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
-trajectories: []
+trajectories: ["https://huggingface.co/datasets/bgkb/halo-competition-submission-trajectories"]
 builds_on:
   - "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (OpenMDW 1.1): the base model"
   - "Basic Pitch (Bittner et al., ICASSP 2022; spotify/basic-pitch 0.4.0, Apache-2.0): its note model makes every prompt's features, and its notes are the comparison system"
@@ -194,7 +194,7 @@ builds_on:
   - "The frozen-encoder ridge map of a public thread (https://x.com/latakian_/status/2127635696760271007): tested as a bound, not used in the model"
   - "GSM8K (Cobbe et al., 2021; MIT) and MMLU (Hendrycks et al., 2021; MIT): the general check"
 # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/bgkb/halo-competition-submission-music-transcription"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
