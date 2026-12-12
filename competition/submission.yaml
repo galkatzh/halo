@@ -139,7 +139,7 @@ finetune:
   generated_with: ["local, onnxruntime: Basic Pitch ICASSP 2022 note model from basic-pitch 0.4.0, the features of every prompt", "HF Jobs, vLLM 0.32.0: the SFT and round 1 checkpoints of this run, the sampled answers of GRPO rounds 1 and 2"]    # models that generated the data, each as "<service>: <model>"
   eval_command: "docker run --rm --gpus all --ipc=host --entrypoint bash -v \"$PWD:/workspace:ro\" -w /workspace -v /tmp/mtx-eval:/tmp/mtx-eval -v \"$HOME/.cache/huggingface:/root/.cache/huggingface\" public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0 scripts/music_transcription/launch/eval_models.sh hf://datasets/bgkb/halo-competition-submission-music-transcription-data/eval/fresh.jsonl /tmp/mtx-eval/run-$(date +%s) bgkb/halo-competition-submission-music-transcription"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "https://huggingface.co/datasets/bgkb/halo-competition-submission-music-transcription-data/blob/main/eval/fresh.jsonl"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/galkatzh/status/2131592373583200361"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
